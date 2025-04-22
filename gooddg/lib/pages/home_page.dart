@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'quiz_page.dart';
+import 'levels_page.dart'; // Importação da página de níveis
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -20,15 +20,8 @@ class HomePage extends StatelessWidget {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const QuizPage()),
+                  MaterialPageRoute(builder: (context) => const LevelsPage()),
                 );
-              },
-              child: const Text('Começar Quiz'),
-            ),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: () {
-                // Navegar para níveis (a criar a seguir)
               },
               child: const Text('Ver Níveis'),
             ),

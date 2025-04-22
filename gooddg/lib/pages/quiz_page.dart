@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../utils/questions_data.dart';
 
 class QuizPage extends StatefulWidget {
-  const QuizPage({super.key});
+  final int level;
+
+  const QuizPage({super.key, required this.level});
 
   @override
   State<QuizPage> createState() => _QuizPageState();
@@ -30,6 +32,7 @@ class _QuizPageState extends State<QuizPage> {
           answered = false;
         } else {
           // fim do quiz
+          bool passed = score == sampleQuestions.length; // Considera que o usuário passa se acertar todas as perguntas
           showDialog(
             context: context,
             builder: (_) => AlertDialog(
@@ -39,7 +42,7 @@ class _QuizPageState extends State<QuizPage> {
                 TextButton(
                   onPressed: () {
                     Navigator.of(context).pop(); // fecha o dialog
-                    Navigator.of(context).pop(); // volta ao menu
+                    Navigator.of(context).pop(passed); // retorna o resultado do quiz
                   },
                   child: const Text('Voltar'),
                 ),
@@ -61,6 +64,7 @@ class _QuizPageState extends State<QuizPage> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center, // Ajuste para centralizar o conteúdo
           children: [
             Text(
               'Pergunta ${currentQuestionIndex + 1} de ${sampleQuestions.length}',
@@ -70,16 +74,26 @@ class _QuizPageState extends State<QuizPage> {
             Text(question.question, style: const TextStyle(fontSize: 22)),
             const SizedBox(height: 20),
             for (int i = 0; i < question.options.length; i++)
-              ElevatedButton(
-                onPressed: () => checkAnswer(i),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: answered
-                      ? (i == question.correctIndex
-                          ? Colors.green
-                          : Colors.red)
-                      : null,
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10.0),
+                child: ElevatedButton(
+                  onPressed: () => checkAnswer(i),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: answered
+                        ? (i == question.correctIndex
+                            ? Colors.green
+                            : Colors.red)
+                        : Colors.blue, // Cor padrão dos botões
+                    minimumSize: const Size(double.infinity, 50), // Tornar o botão retangular
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12), // Bordas arredondadas
+                    ),
+                  ),
+                  child: Text(
+                    question.options[i],
+                    style: const TextStyle(fontSize: 16), // Tamanho da fonte
+                  ),
                 ),
-                child: Text(question.options[i]),
               ),
           ],
         ),
