@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';  // Importa Hive para acesso à box
 import 'quiz_page.dart';
 
 class LevelsPage extends StatefulWidget {
@@ -11,6 +12,15 @@ class LevelsPage extends StatefulWidget {
 class _LevelsPageState extends State<LevelsPage> {
   int highestLevelUnlocked = 1;
   final int totalLevels = 5;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Lê o valor do nível desbloqueado da box 'userData'
+    final box = Hive.box('userData');
+    highestLevelUnlocked = box.get('highestLevel', defaultValue: 1); // Valor padrão 1 se não existir
+  }
 
   void _onLevelPressed(int level) async {
     // Inicia o quiz e espera o resultado
@@ -26,6 +36,10 @@ class _LevelsPageState extends State<LevelsPage> {
           highestLevelUnlocked++;
         }
       });
+
+      // Salva o novo nível no Hive
+      final box = Hive.box('userData');
+      box.put('highestLevel', highestLevelUnlocked);  // Guarda o novo nível desbloqueado
     } else if (mounted) {
       // Se não passou, mostra uma mensagem de erro
       ScaffoldMessenger.of(context).showSnackBar(

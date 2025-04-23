@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../utils/questions_data.dart';
+import '../models/question_model.dart';
+import '../services/quiz_service.dart';
 
 class QuizPage extends StatefulWidget {
   final int level;
@@ -11,38 +12,76 @@ class QuizPage extends StatefulWidget {
 }
 
 class _QuizPageState extends State<QuizPage> {
+  List<Question> questions = [];
   int currentQuestionIndex = 0;
   int score = 0;
   bool answered = false;
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadQuiz();
+  }
+
+  Future<void> loadQuiz() async {
+    final quiz = QuizService().getQuizByLevel(widget.level);
+
+    if (quiz != null && quiz.questions.isNotEmpty) {
+      setState(() {
+        questions = quiz.questions;
+        isLoading = false;
+      });
+    } else {
+      // Quiz não encontrado ou sem perguntas
+      setState(() {
+        isLoading = false;
+      });
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text('Erro'),
+            content: const Text('Nenhum quiz encontrado para este nível.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                child: const Text('Voltar'),
+              ),
+            ],
+          ),
+        );
+      });
+    }
+  }
 
   void checkAnswer(int selectedIndex) {
-    if (answered) return; // evita múltiplos cliques
+    if (answered) return;
     setState(() {
       answered = true;
-      if (selectedIndex == sampleQuestions[currentQuestionIndex].correctIndex) {
+      if (selectedIndex == questions[currentQuestionIndex].correctIndex) {
         score++;
       }
     });
 
-    // Espera 1 segundo e vai para a próxima pergunta
     Future.delayed(const Duration(seconds: 1), () {
       setState(() {
-        if (currentQuestionIndex < sampleQuestions.length - 1) {
+        if (currentQuestionIndex < questions.length - 1) {
           currentQuestionIndex++;
           answered = false;
         } else {
-          // fim do quiz
-          bool passed = score == sampleQuestions.length; // Considera que o usuário passa se acertar todas as perguntas
+          bool passed = score == questions.length;
           showDialog(
             context: context,
             builder: (_) => AlertDialog(
               title: const Text('Fim do Quiz'),
-              content: Text('Pontuação: $score/${sampleQuestions.length}'),
+              content: Text('Pontuação: $score/${questions.length}'),
               actions: [
                 TextButton(
                   onPressed: () {
-                    Navigator.of(context).pop(); // fecha o dialog
-                    Navigator.of(context).pop(passed); // retorna o resultado do quiz
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pop(passed);
                   },
                   child: const Text('Voltar'),
                 ),
@@ -56,18 +95,30 @@ class _QuizPageState extends State<QuizPage> {
 
   @override
   Widget build(BuildContext context) {
-    final question = sampleQuestions[currentQuestionIndex];
+    if (isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (questions.isEmpty) {
+      return const Scaffold(
+        body: Center(child: Text('Sem perguntas disponíveis.')),
+      );
+    }
+
+    final question = questions[currentQuestionIndex];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Quiz')),
+      appBar: AppBar(title: Text('Quiz - Nível ${widget.level}')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center, // Ajuste para centralizar o conteúdo
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Pergunta ${currentQuestionIndex + 1} de ${sampleQuestions.length}',
+              'Pergunta ${currentQuestionIndex + 1} de ${questions.length}',
               style: const TextStyle(fontSize: 18),
             ),
             const SizedBox(height: 20),
@@ -83,15 +134,15 @@ class _QuizPageState extends State<QuizPage> {
                         ? (i == question.correctIndex
                             ? Colors.green
                             : Colors.red)
-                        : Colors.blue, // Cor padrão dos botões
-                    minimumSize: const Size(double.infinity, 50), // Tornar o botão retangular
+                        : Colors.blue,
+                    minimumSize: const Size(double.infinity, 50),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12), // Bordas arredondadas
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   child: Text(
                     question.options[i],
-                    style: const TextStyle(fontSize: 16), // Tamanho da fonte
+                    style: const TextStyle(fontSize: 16),
                   ),
                 ),
               ),

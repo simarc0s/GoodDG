@@ -1,7 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'models/question_model.dart';
+import 'models/quiz_model.dart';
 import 'pages/home_page.dart';
+import 'services/quiz_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Inicializa Hive
+  await Hive.initFlutter();
+
+  // Regista os adapters
+  Hive.registerAdapter(QuestionAdapter());
+  Hive.registerAdapter(QuizAdapter());
+
+  // Abre as caixas
+  await Hive.openBox<Quiz>('quizzes');
+  await Hive.openBox('userData');
+  await QuizService().seedInitialQuizzes();
+
   runApp(const MyApp());
 }
 
@@ -21,3 +39,4 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
