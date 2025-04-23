@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'services/user_data_service.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'models/question_model.dart';
 import 'models/quiz_model.dart';
@@ -19,7 +20,7 @@ void main() async {
   await Hive.openBox<Quiz>('quizzes');
   await Hive.openBox('userData');
   await QuizService().seedInitialQuizzes();
-
+ await UserDataService.loadOrInitUserData();  
   runApp(const MyApp());
 }
 
@@ -39,4 +40,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-
