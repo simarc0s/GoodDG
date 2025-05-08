@@ -33,11 +33,9 @@ class _QuizPageState extends State<QuizPage> {
         isLoading = false;
       });
     } else {
-      // Quiz não encontrado ou sem perguntas
       setState(() {
         isLoading = false;
       });
-
       WidgetsBinding.instance.addPostFrameCallback((_) {
         showDialog(
           context: context,
@@ -93,6 +91,95 @@ class _QuizPageState extends State<QuizPage> {
     });
   }
 
+  Widget buildQuestionContent(Question question) {
+    switch (question.type) {
+      case 'true_false':
+        return Column(
+          children: [
+            for (int i = 0; i < question.options.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10.0),
+                child: ElevatedButton(
+                  onPressed: answered ? null : () => checkAnswer(i),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: answered
+                        ? (i == question.correctIndex ? Colors.green : Colors.red)
+                        : Colors.blue,
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    question.options[i],
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+          ],
+        );
+      case 'fill_in_the_blank':
+        // Divide a frase em partes antes e depois do espaço em branco
+        final parts = question.question.split('___');
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${parts[0]} ___ ${parts.length > 1 ? parts[1] : ''}',
+              style: const TextStyle(fontSize: 22),
+            ),
+            const SizedBox(height: 20),
+            for (int i = 0; i < question.options.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10.0),
+                child: ElevatedButton(
+                  onPressed: answered ? null : () => checkAnswer(i),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: answered
+                        ? (i == question.correctIndex ? Colors.green : Colors.red)
+                        : Colors.blue,
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    question.options[i],
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+          ],
+        );
+      case 'multiple_choice':
+      default:
+        return Column(
+          children: [
+            for (int i = 0; i < question.options.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10.0),
+                child: ElevatedButton(
+                  onPressed: answered ? null : () => checkAnswer(i),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: answered
+                        ? (i == question.correctIndex ? Colors.green : Colors.red)
+                        : Colors.blue,
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    question.options[i],
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+          ],
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
@@ -122,30 +209,12 @@ class _QuizPageState extends State<QuizPage> {
               style: const TextStyle(fontSize: 18),
             ),
             const SizedBox(height: 20),
-            Text(question.question, style: const TextStyle(fontSize: 22)),
+            Text(
+              question.type != 'fill_in_the_blank' ? question.question : '',
+              style: const TextStyle(fontSize: 22),
+            ),
             const SizedBox(height: 20),
-            for (int i = 0; i < question.options.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10.0),
-                child: ElevatedButton(
-                  onPressed: () => checkAnswer(i),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: answered
-                        ? (i == question.correctIndex
-                            ? Colors.green
-                            : Colors.red)
-                        : Colors.blue,
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    question.options[i],
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ),
-              ),
+            buildQuestionContent(question),
           ],
         ),
       ),
