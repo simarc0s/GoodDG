@@ -101,8 +101,9 @@ class _LevelsPageState extends State<LevelsPage> {
                           child: CustomPaint(
                             size: Size(MediaQuery.of(context).size.width * 0.5, 60),
                             painter: PathPainter(
-                              isUnlocked: isUnlocked,
-                              isLeftToRight: level % 2 == 0,
+                                isUnlocked: level < highestLevelUnlocked,  // Only unlocked if this level is completed
+                                isLeftToRight: level % 2 == 0,
+                                isCompleted: level <= (highestLevelUnlocked - 2),
                             ),
                           ),
                         ),
@@ -124,7 +125,7 @@ class _LevelsPageState extends State<LevelsPage> {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withAlpha(26),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -174,13 +175,22 @@ class _LevelsPageState extends State<LevelsPage> {
 class PathPainter extends CustomPainter {
   final bool isUnlocked;
   final bool isLeftToRight;
+  final bool isCompleted;
 
-  PathPainter({required this.isUnlocked, required this.isLeftToRight});
+  PathPainter({
+    required this.isUnlocked,
+    required this.isLeftToRight,
+    required this.isCompleted,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = isUnlocked ? Colors.indigo : Colors.grey.shade400
+      ..color = isCompleted 
+          ? Colors.green.shade400
+          : isUnlocked
+              ? Colors.indigo
+              : Colors.grey.shade400
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
 
@@ -209,5 +219,6 @@ class PathPainter extends CustomPainter {
   @override
   bool shouldRepaint(PathPainter oldDelegate) =>
       isUnlocked != oldDelegate.isUnlocked ||
-      isLeftToRight != oldDelegate.isLeftToRight;
+      isLeftToRight != oldDelegate.isLeftToRight ||
+      isCompleted != oldDelegate.isCompleted;
 }
