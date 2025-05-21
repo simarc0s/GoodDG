@@ -4,6 +4,8 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   desktop_webview_window
+  firebase_auth
+  firebase_core
   flutter_secure_storage_windows
   url_launcher_windows
   window_to_front
