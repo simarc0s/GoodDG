@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';  // Importa Hive para acesso à box
+import 'package:hive/hive.dart';  // Import Hive for box access
 import 'quiz_page.dart';
 
 class LevelsPage extends StatefulWidget {
@@ -17,33 +17,33 @@ class _LevelsPageState extends State<LevelsPage> {
   void initState() {
     super.initState();
 
-    // Lê o valor do nível desbloqueado da box 'userData'
+    // Read the unlocked level value from 'userData' box
     final box = Hive.box('userData');
-    highestLevelUnlocked = box.get('highestLevel', defaultValue: 1); // Valor padrão 1 se não existir
+    highestLevelUnlocked = box.get('highestLevel', defaultValue: 1); // Default value 1 if it doesn't exist
   }
 
   void _onLevelPressed(int level) async {
-    // Inicia o quiz e espera o resultado
+    // Start the quiz and wait for the result
     bool passed = await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => QuizPage(level: level)),
     );
 
     if (mounted && passed) {
-      // Simula que o próximo nível é desbloqueado apenas se o usuário acertar
+      // Simulate that the next level is unlocked only if the user passes
       setState(() {
         if (level == highestLevelUnlocked && level < totalLevels) {
           highestLevelUnlocked++;
         }
       });
 
-      // Salva o novo nível no Hive
+      // Save the new level in Hive
       final box = Hive.box('userData');
-      box.put('highestLevel', highestLevelUnlocked);  // Guarda o novo nível desbloqueado
+      box.put('highestLevel', highestLevelUnlocked);  // Store the new unlocked level
     } else if (mounted) {
-      // Se não passou, mostra uma mensagem de erro
+      // If not passed, show an error message
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You didn\'t pass this level! Try again.')),
+        const SnackBar(content: Text('Não passaste este nível! Tenta novamente.')),
       );
     }
   }
@@ -52,7 +52,7 @@ class _LevelsPageState extends State<LevelsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Learning Path'),
+        title: const Text('Percurso de Aprendizagem'),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
       ),
@@ -148,7 +148,7 @@ class _LevelsPageState extends State<LevelsPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Level $level',
+                  'Nível $level',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,

@@ -36,12 +36,13 @@ class _QuizPageState extends State<QuizPage> {
       setState(() {
         isLoading = false;
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        // Show error dialog if no quiz is found
         showDialog(
           context: context,
           builder: (_) => AlertDialog(
             title: const Text('Erro'),
-            content: const Text('Nenhum quiz encontrado para este nível.'),
+            content: const Text('Não foi encontrado nenhum questionário para este nível.'),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
@@ -50,45 +51,106 @@ class _QuizPageState extends State<QuizPage> {
             ],
           ),
         );
-      });
+      }
     }
+  }
+
+  void showAnswerSheet(bool isCorrect, String? explanation) {
+    // Show bottom sheet with answer feedback
+    showModalBottomSheet(
+      context: context,
+      isDismissible: false,  // Prevent dismissal by tapping outside
+      enableDrag: false,     // Prevent dismissal by dragging down
+      backgroundColor: isCorrect ? Colors.green.shade100 : Colors.red.shade100,  // Color based on answer correctness
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  isCorrect ? Icons.check_circle : Icons.cancel,
+                  color: isCorrect ? Colors.green : Colors.red,
+                  size: 32,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isCorrect ? 'Correto!' : 'Incorreto!',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: isCorrect ? Colors.green : Colors.red,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        explanation ?? 'Sem explicação disponível.',
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Pontuação: $score/${questions.length}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    if (currentQuestionIndex < questions.length - 1) {
+                      setState(() {
+                        currentQuestionIndex++;
+                        answered = false;
+                      });
+                    } else {
+                      bool passed = score >= QuizService().getRequiredScoreForLevel(widget.level);
+                      Navigator.of(context).pop(passed);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isCorrect ? Colors.green : Colors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    currentQuestionIndex < questions.length - 1 ? 'Continuar' : 'Terminar',
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void checkAnswer(int selectedIndex) {
     if (answered) return;
+    
+    final currentQuestion = questions[currentQuestionIndex];
+    final isCorrect = selectedIndex == currentQuestion.correctIndex;
+    
     setState(() {
       answered = true;
-      if (selectedIndex == questions[currentQuestionIndex].correctIndex) {
+      if (isCorrect) {
         score++;
       }
     });
 
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        if (currentQuestionIndex < questions.length - 1) {
-          currentQuestionIndex++;
-          answered = false;
-        } else {
-          bool passed = score == questions.length;
-          showDialog(
-            context: context,
-            builder: (_) => AlertDialog(
-              title: const Text('Fim do Quiz'),
-              content: Text('Pontuação: $score/${questions.length}'),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    Navigator.of(context).pop(passed);
-                  },
-                  child: const Text('Voltar'),
-                ),
-              ],
-            ),
-          );
-        }
-      });
-    });
+    showAnswerSheet(isCorrect, currentQuestion.explanation);
   }
 
   Widget buildQuestionContent(Question question) {
@@ -119,7 +181,6 @@ class _QuizPageState extends State<QuizPage> {
           ],
         );
       case 'fill_in_the_blank':
-        // Divide a frase em partes antes e depois do espaço em branco
         final parts = question.question.split('___');
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,14 +251,14 @@ class _QuizPageState extends State<QuizPage> {
 
     if (questions.isEmpty) {
       return const Scaffold(
-        body: Center(child: Text('Sem perguntas disponíveis.')),
+        body: Center(child: Text('Não há perguntas disponíveis.')),
       );
     }
 
     final question = questions[currentQuestionIndex];
 
     return Scaffold(
-      appBar: AppBar(title: Text('Quiz - Nível ${widget.level}')),
+      appBar: AppBar(title: Text('Questionário - Nível ${widget.level}')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(

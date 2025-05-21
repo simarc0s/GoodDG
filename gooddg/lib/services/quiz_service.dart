@@ -1,6 +1,5 @@
 import 'package:hive/hive.dart';
 import '../models/quiz_model.dart';
-import '../models/question_model.dart';
 import '../utils/questions_data.dart';
 
 class QuizService {
@@ -93,10 +92,10 @@ class QuizService {
     return quiz?.questions.length ?? 0;
   }
 
-  /// Gets the required score to pass a level (currently 70%)
+  /// Gets the required score to pass a level (currently 50%)
   int getRequiredScoreForLevel(int level) {
     final totalQuestions = getQuestionCountForLevel(level);
-    return (totalQuestions * 0.7).ceil(); // 70% correct to pass
+    return (totalQuestions * 0.5).ceil(); // 50% correct to pass
   }
 
   /// Checks if the score is sufficient to pass the level
