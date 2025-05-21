@@ -11,7 +11,7 @@ class LevelsPage extends StatefulWidget {
 
 class _LevelsPageState extends State<LevelsPage> {
   int highestLevelUnlocked = 1;
-  final int totalLevels = 5;
+  final int totalLevels = 10; // Increased number of levels
 
   @override
   void initState() {
@@ -43,7 +43,7 @@ class _LevelsPageState extends State<LevelsPage> {
     } else if (mounted) {
       // Se não passou, mostra uma mensagem de erro
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Você não passou neste nível! Tente novamente.')),
+        const SnackBar(content: Text('You didn\'t pass this level! Try again.')),
       );
     }
   }
@@ -51,41 +51,163 @@ class _LevelsPageState extends State<LevelsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Níveis')),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: GridView.builder(
-          itemCount: totalLevels,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            childAspectRatio: 2, // Retângulos mais largos
+      appBar: AppBar(
+        title: const Text('Learning Path'),
+        backgroundColor: Colors.indigo,
+        foregroundColor: Colors.white,
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.indigo.shade50,
+              Colors.white,
+            ],
           ),
-          itemBuilder: (context, index) {
-            final level = index + 1;
-            final isUnlocked = level <= highestLevelUnlocked;
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 16.0), // Espaçamento inferior entre os botões
-              child: ElevatedButton(
-                onPressed: isUnlocked ? () => _onLevelPressed(level) : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isUnlocked ? Colors.blue : Colors.grey,
-                  minimumSize: const Size(double.infinity, 50), // Botões mais largos
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12), // Bordas arredondadas
-                  ),
-                ),
-                child: Text(
-                  'Nível $level',
-                  style: const TextStyle(fontSize: 18),
-                ),
+        ),
+        child: SafeArea(
+          bottom: true,
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                16.0,
+                16.0,
+                16.0,
+                MediaQuery.of(context).padding.bottom + 32.0,
               ),
-            );
-          },
+              child: Column(
+                children: List.generate(totalLevels, (index) {
+                  final level = index + 1;
+                  final isUnlocked = level <= highestLevelUnlocked;
+                  final isCompleted = level < highestLevelUnlocked;
+
+                  return Column(
+                    children: [
+                      Row(
+                        children: [
+                          if (level % 2 == 0) const Spacer(),
+                          Expanded(
+                            flex: 2,
+                            child: _buildLevelButton(level, isUnlocked, isCompleted),
+                          ),
+                          if (level % 2 == 1) const Spacer(),
+                        ],
+                      ),
+                      if (level < totalLevels)
+                        SizedBox(
+                          height: 60,
+                          child: CustomPaint(
+                            size: Size(MediaQuery.of(context).size.width * 0.5, 60),
+                            painter: PathPainter(
+                              isUnlocked: isUnlocked,
+                              isLeftToRight: level % 2 == 0,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _buildLevelButton(int level, bool isUnlocked, bool isCompleted) {
+    return Container(
+      height: 80,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: isCompleted
+            ? Colors.green
+            : isUnlocked
+                ? Colors.indigo
+                : Colors.grey.shade400,
+        borderRadius: BorderRadius.circular(15),
+        child: InkWell(
+          onTap: isUnlocked ? () => _onLevelPressed(level) : null,
+          borderRadius: BorderRadius.circular(15),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Level $level',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (isCompleted) 
+                  const SizedBox(height: 4),
+                if (isCompleted)
+                  const Icon(
+                    Icons.check_circle,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class PathPainter extends CustomPainter {
+  final bool isUnlocked;
+  final bool isLeftToRight;
+
+  PathPainter({required this.isUnlocked, required this.isLeftToRight});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = isUnlocked ? Colors.indigo : Colors.grey.shade400
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+
+    final path = Path();
+    if (isLeftToRight) {
+      path.moveTo(size.width * 0.25, 0);
+      path.quadraticBezierTo(
+        size.width * 0.75,
+        size.height * 0.5,
+        size.width * 0.25,
+        size.height,
+      );
+    } else {
+      path.moveTo(size.width * 0.75, 0);
+      path.quadraticBezierTo(
+        size.width * 0.25,
+        size.height * 0.5,
+        size.width * 0.75,
+        size.height,
+      );
+    }
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(PathPainter oldDelegate) =>
+      isUnlocked != oldDelegate.isUnlocked ||
+      isLeftToRight != oldDelegate.isLeftToRight;
 }
