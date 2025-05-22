@@ -55,13 +55,12 @@ class _QuizPageState extends State<QuizPage> {
     }
   }
 
-  void showAnswerSheet(bool isCorrect, String? explanation) {
-    // Show bottom sheet with answer feedback
+  void showAnswerSheet(bool isCorrect) {
     showModalBottomSheet(
       context: context,
-      isDismissible: false,  // Prevent dismissal by tapping outside
-      enableDrag: false,     // Prevent dismissal by dragging down
-      backgroundColor: isCorrect ? Colors.green.shade100 : Colors.red.shade100,  // Color based on answer correctness
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: isCorrect ? Colors.green.shade100 : Colors.red.shade100,
       builder: (context) => Container(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -76,23 +75,13 @@ class _QuizPageState extends State<QuizPage> {
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isCorrect ? 'Correto!' : 'Incorreto!',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: isCorrect ? Colors.green : Colors.red,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        explanation ?? 'Sem explicação disponível.',
-                        style: const TextStyle(fontSize: 16),
-                      ),
-                    ],
+                  child: Text(
+                    isCorrect ? 'Correto!' : 'Incorreto!',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: isCorrect ? Colors.green : Colors.red,
+                    ),
                   ),
                 ),
               ],
@@ -141,7 +130,7 @@ class _QuizPageState extends State<QuizPage> {
     if (answered) return;
     
     final currentQuestion = questions[currentQuestionIndex];
-    final isCorrect = selectedIndex == currentQuestion.correctIndex;
+    final isCorrect = selectedIndex == currentQuestion.correctOptionIndex;
     
     setState(() {
       answered = true;
@@ -150,132 +139,86 @@ class _QuizPageState extends State<QuizPage> {
       }
     });
 
-    showAnswerSheet(isCorrect, currentQuestion.explanation);
-  }
-
-  Widget buildQuestionContent(Question question) {
-    switch (question.type) {
-      case 'true_false':
-        return Column(
-          children: [
-            for (int i = 0; i < question.options.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10.0),
-                child: ElevatedButton(
-                  onPressed: answered ? null : () => checkAnswer(i),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: answered
-                        ? (i == question.correctIndex ? Colors.green : Colors.red)
-                        : Colors.blue,
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    question.options[i],
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ),
-              ),
-          ],
-        );
-      case 'fill_in_the_blank':
-        final parts = question.question.split('___');
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${parts[0]} ___ ${parts.length > 1 ? parts[1] : ''}',
-              style: const TextStyle(fontSize: 22),
-            ),
-            const SizedBox(height: 20),
-            for (int i = 0; i < question.options.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10.0),
-                child: ElevatedButton(
-                  onPressed: answered ? null : () => checkAnswer(i),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: answered
-                        ? (i == question.correctIndex ? Colors.green : Colors.red)
-                        : Colors.blue,
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    question.options[i],
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ),
-              ),
-          ],
-        );
-      case 'multiple_choice':
-      default:
-        return Column(
-          children: [
-            for (int i = 0; i < question.options.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10.0),
-                child: ElevatedButton(
-                  onPressed: answered ? null : () => checkAnswer(i),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: answered
-                        ? (i == question.correctIndex ? Colors.green : Colors.red)
-                        : Colors.blue,
-                    minimumSize: const Size(double.infinity, 50),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    question.options[i],
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ),
-              ),
-          ],
-        );
-    }
+    showAnswerSheet(isCorrect);
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
       );
     }
 
     if (questions.isEmpty) {
       return const Scaffold(
-        body: Center(child: Text('Não há perguntas disponíveis.')),
+        body: Center(
+          child: Text('Nenhuma questão disponível'),
+        ),
       );
     }
 
-    final question = questions[currentQuestionIndex];
+    final currentQuestion = questions[currentQuestionIndex];
 
     return Scaffold(
-      appBar: AppBar(title: Text('Questionário - Nível ${widget.level}')),
+      appBar: AppBar(
+        title: Text('Nível ${widget.level}'),
+        actions: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Text(
+                'Questão ${currentQuestionIndex + 1}/${questions.length}',
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Pergunta ${currentQuestionIndex + 1} de ${questions.length}',
-              style: const TextStyle(fontSize: 18),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text(
+                  currentQuestion.text,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 20),
-            Text(
-              question.type != 'fill_in_the_blank' ? question.question : '',
-              style: const TextStyle(fontSize: 22),
+            ...List.generate(
+              currentQuestion.options.length,
+              (index) => Padding(
+                padding: const EdgeInsets.only(bottom: 10.0),
+                child: ElevatedButton(
+                  onPressed: answered ? null : () => checkAnswer(index),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: answered
+                        ? (index == currentQuestion.correctOptionIndex
+                            ? Colors.green
+                            : Colors.red)
+                        : Colors.blue,
+                    minimumSize: const Size(double.infinity, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    currentQuestion.options[index],
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 20),
-            buildQuestionContent(question),
           ],
         ),
       ),

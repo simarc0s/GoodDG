@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
 import 'levels_page.dart';
+import '../services/notification_service.dart';
+import 'daily_quiz_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -95,6 +97,17 @@ class HomePage extends StatelessWidget {
                   children: [
                     _buildButton(
                       context,
+                      'Quiz Diário 🎯',
+                      () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const DailyQuizPage()),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    _buildButton(
+                      context,
                       'Ver Níveis',
                       () {
                         Navigator.push(
@@ -148,6 +161,44 @@ class HomePage extends StatelessWidget {
                           },
                         );
                       },
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        NotificationService().showInstantNotification(
+                          id: 100,
+                          title: 'Teste de Notificação! 🎯',
+                          body: 'Esta é uma notificação de teste. O sistema está funcionando!',
+                        );
+                      },
+                      child: const Text('Testar Notificação'),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () async {
+                        // Reagenda as notificações diárias
+                        await NotificationService().scheduleDailyNotification(
+                          id: 1,
+                          title: 'Hora do Quiz Diário! 🎯',
+                          body: 'Venha testar seus conhecimentos e ganhar recompensas!',
+                          hour: 10,
+                          minute: 0,
+                        );
+                        await NotificationService().scheduleDailyNotification(
+                          id: 2,
+                          title: 'Não perca suas recompensas! 🎁',
+                          body: 'Complete o quiz diário e ganhe pontos extras!',
+                          hour: 18,
+                          minute: 0,
+                        );
+                        
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Notificações diárias reagendadas com sucesso!'),
+                          ),
+                        );
+                      },
+                      child: const Text('Reagendar Notificações Diárias'),
                     ),
                   ],
                 ),

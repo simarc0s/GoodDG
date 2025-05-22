@@ -17,28 +17,22 @@ class QuestionAdapter extends TypeAdapter<Question> {
       for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
     };
     return Question(
-      question: fields[0] as String,
+      text: fields[0] as String,
       options: (fields[1] as List).cast<String>(),
-      correctIndex: fields[2] as int,
-      type: fields[3] as String,
-      explanation: fields[4] as String?,
+      correctOptionIndex: fields[2] as int,
     );
   }
 
   @override
   void write(BinaryWriter writer, Question obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(3)
       ..writeByte(0)
-      ..write(obj.question)
+      ..write(obj.text)
       ..writeByte(1)
       ..write(obj.options)
       ..writeByte(2)
-      ..write(obj.correctIndex)
-      ..writeByte(3)
-      ..write(obj.type)
-      ..writeByte(4)
-      ..write(obj.explanation);
+      ..write(obj.correctOptionIndex);
   }
 
   @override

@@ -1,105 +1,154 @@
 import 'package:hive/hive.dart';
 import '../models/quiz_model.dart';
+import '../models/question_model.dart';
 import '../utils/questions_data.dart';
 
 class QuizService {
-  final Box<Quiz> _quizBox = Hive.box<Quiz>('quizzes');
+  static final QuizService _instance = QuizService._internal();
+  factory QuizService() => _instance;
+  QuizService._internal();
 
-  /// Returns the quiz for a specific level
+  final _quizBox = Hive.box<Quiz>('quizzes');
+
   Quiz? getQuizByLevel(int level) {
-    return _quizBox.values.firstWhere(
-      (quiz) => quiz.level == level,
-      orElse: () => Quiz(level: level, questions: []),
+    // Cada nível tem 3 questões
+    final startIndex = (level - 1) * 3;
+    final endIndex = startIndex + 3;
+    
+    if (startIndex >= sampleQuestions.length) return null;
+    
+    final questions = sampleQuestions.sublist(
+      startIndex,
+      endIndex > sampleQuestions.length ? sampleQuestions.length : endIndex,
+    );
+
+    return Quiz(
+      id: 'level_$level',
+      title: 'Nível $level',
+      description: 'Questões do nível $level',
+      difficulty: level,
+      questions: questions,
     );
   }
 
-  /// Initializes quizzes only if there are none
+  int getRequiredScoreForLevel(int level) {
+    // Para passar no nível, precisa acertar pelo menos 2 de 3 questões
+    return 2;
+  }
+
   Future<void> seedInitialQuizzes() async {
-    if (_quizBox.isNotEmpty) return;
+    if (_quizBox.isEmpty) {
+      final dailyQuiz = Quiz(
+        id: 'daily_quiz',
+        title: 'Daily English Challenge',
+        description: 'Teste diário para praticar seu inglês! Complete para ganhar pontos extras.',
+        difficulty: 2,
+        isDailyQuiz: true,
+        questions: [
+          Question(
+            text: 'Como se diz "Bom dia" em inglês?',
+            options: [
+              'Good afternoon',
+              'Good morning',
+              'Good evening',
+              'Good night'
+            ],
+            correctOptionIndex: 1,
+          ),
+          Question(
+            text: 'Qual é a tradução de "cat" em português?',
+            options: [
+              'Cachorro',
+              'Pássaro',
+              'Gato',
+              'Coelho'
+            ],
+            correctOptionIndex: 2,
+          ),
+          Question(
+            text: 'Complete a frase: "I ___ a student"',
+            options: [
+              'is',
+              'are',
+              'am',
+              'be'
+            ],
+            correctOptionIndex: 2,
+          ),
+          Question(
+            text: 'Qual é o plural correto de "child"?',
+            options: [
+              'childs',
+              'childen',
+              'children',
+              'child'
+            ],
+            correctOptionIndex: 2,
+          ),
+          Question(
+            text: 'Como se diz "vermelho" em inglês?',
+            options: [
+              'blue',
+              'green',
+              'yellow',
+              'red'
+            ],
+            correctOptionIndex: 3,
+          ),
+        ],
+      );
 
-    // Create quizzes for each level with appropriate questions
-    final List<Quiz> quizzes = [];
-    
-    // Level 1 - Basic Greetings and Simple Words
-    quizzes.add(Quiz(
-      level: 1,
-      questions: sampleQuestions.sublist(0, 3),
-    ));
+      await _quizBox.put(dailyQuiz.id, dailyQuiz);
 
-    // Level 2 - Basic Animals and Colors
-    quizzes.add(Quiz(
-      level: 2,
-      questions: sampleQuestions.sublist(3, 6),
-    ));
+      // Adicione outros quizzes regulares aqui
+      final regularQuiz = Quiz(
+        id: 'quiz_1',
+        title: 'Introdução ao Design',
+        description: 'Aprenda os conceitos básicos de design',
+        difficulty: 1,
+        questions: [
+          Question(
+            text: 'O que é tipografia?',
+            options: [
+              'Arte de desenhar',
+              'Arte de escrever à mão',
+              'Arte e técnica de criar e compor textos',
+              'Arte de pintar letras'
+            ],
+            correctOptionIndex: 2,
+          ),
+        ],
+      );
 
-    // Level 3 - Simple Sentences
-    quizzes.add(Quiz(
-      level: 3,
-      questions: sampleQuestions.sublist(6, 9),
-    ));
-
-    // Level 4 - Numbers and Time
-    quizzes.add(Quiz(
-      level: 4,
-      questions: sampleQuestions.sublist(9, 12),
-    ));
-
-    // Level 5 - Family Members
-    quizzes.add(Quiz(
-      level: 5,
-      questions: sampleQuestions.sublist(12, 15),
-    ));
-
-    // Level 6 - Food and Drinks
-    quizzes.add(Quiz(
-      level: 6,
-      questions: sampleQuestions.sublist(15, 18),
-    ));
-
-    // Level 7 - Places
-    quizzes.add(Quiz(
-      level: 7,
-      questions: sampleQuestions.sublist(18, 21),
-    ));
-
-    // Level 8 - Weather
-    quizzes.add(Quiz(
-      level: 8,
-      questions: sampleQuestions.sublist(21, 24),
-    ));
-
-    // Level 9 - Hobbies
-    quizzes.add(Quiz(
-      level: 9,
-      questions: sampleQuestions.sublist(24, 27),
-    ));
-
-    // Level 10 - Common Verbs
-    quizzes.add(Quiz(
-      level: 10,
-      questions: sampleQuestions.sublist(27, 30),
-    ));
-
-    // Add all quizzes to the box
-    for (var quiz in quizzes) {
-      await _quizBox.add(quiz);
+      await _quizBox.put(regularQuiz.id, regularQuiz);
     }
   }
 
-  /// Gets the total number of questions in a level
-  int getQuestionCountForLevel(int level) {
-    final quiz = getQuizByLevel(level);
-    return quiz?.questions.length ?? 0;
+  Quiz? getDailyQuiz() {
+    return _quizBox.get('daily_quiz');
   }
 
-  /// Gets the required score to pass a level (currently 50%)
-  int getRequiredScoreForLevel(int level) {
-    final totalQuestions = getQuestionCountForLevel(level);
-    return (totalQuestions * 0.5).ceil(); // 50% correct to pass
+  Future<void> completeDailyQuiz(int score) async {
+    final dailyQuiz = getDailyQuiz();
+    if (dailyQuiz != null) {
+      dailyQuiz.isCompleted = true;
+      dailyQuiz.score = score;
+      dailyQuiz.lastCompletionDate = DateTime.now();
+      await dailyQuiz.save();
+    }
   }
 
-  /// Checks if the score is sufficient to pass the level
-  bool hasPassedLevel(int level, int score) {
-    return score >= getRequiredScoreForLevel(level);
+  bool canTakeDailyQuiz() {
+    final dailyQuiz = getDailyQuiz();
+    return dailyQuiz?.canTakeDailyQuiz ?? false;
+  }
+
+  Future<void> resetDailyQuizIfNeeded() async {
+    final dailyQuiz = getDailyQuiz();
+    if (dailyQuiz != null && dailyQuiz.canTakeDailyQuiz) {
+      dailyQuiz.isCompleted = false;
+      dailyQuiz.score = null;
+      await dailyQuiz.save();
+    }
   }
 }
