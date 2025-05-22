@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Authentication Complete</title>
+</head>
+<body>
+    <script>
+        window.onload = function() {
+            try {
+                console.log('Redirect page loaded');
+                // Get the full URL including all parameters
+                const fullUrl = window.location.href;
+                console.log('Full URL:', fullUrl);
+
+                // Extract all parameters
+                const urlParams = new URLSearchParams(window.location.search);
+                const code = urlParams.get('code');
+                const state = urlParams.get('state');
+                
+                console.log('Code:', code);
+                console.log('State:', state);
+
+                if (window.opener) {
+                    // Send the complete URL and parameters
+                    window.opener.postMessage({
+                        type: 'oauth2callback',
+                        url: fullUrl,
+                        code: code,
+                        state: state
+                    }, '*');  // Using * to avoid origin issues
+
+                    console.log('Message sent to opener');
+                    
+                    // Close window after ensuring message is sent
+                    setTimeout(function() {
+                        window.close();
+                    }, 1000);
+                } else {
+                    console.error('No opener window found');
+                    document.body.innerHTML = '<p>Please return to the main application window.</p>';
+                }
+            } catch (error) {
+                console.error('Error in redirect:', error);
+                document.body.innerHTML = '<p>Error during authentication. Please try again.</p>';
+            }
+        };
+    </script>
+    <div style="text-align: center; padding: 20px; font-family: Arial, sans-serif;">
+        <h2>Authentication Complete</h2>
+        <p>This window will close automatically...</p>
+        <p>If it doesn't close, you can safely close it and return to the application.</p>
+    </div>
+</body>
+</html> 

@@ -5,6 +5,8 @@ import 'models/question_model.dart';
 import 'models/quiz_model.dart';
 import 'pages/home_page.dart';
 import 'services/quiz_service.dart';
+import 'services/auth_service.dart';
+import 'package:provider/provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,8 +22,14 @@ void main() async {
   await Hive.openBox<Quiz>('quizzes');
   await Hive.openBox('userData');
   await QuizService().seedInitialQuizzes();
- await UserDataService.loadOrInitUserData();  
-  runApp(const MyApp());
+  await UserDataService.loadOrInitUserData();
+  
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AuthService(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
