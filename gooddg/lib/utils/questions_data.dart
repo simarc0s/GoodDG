@@ -20,7 +20,7 @@ final List<Question> sampleQuestions = [
 
   // Level 2 - Basic Animals and Colors
   Question(
-    text: 'Como se diz "cachorro" em inglês?',
+    text: 'Como se diz "cão" em inglês?',
     options: ['Cat', 'Dog', 'Bird', 'Fish'],
     correctOptionIndex: 1,
   ),

@@ -14,9 +14,9 @@ class QuizService {
     // Cada nível tem 3 questões
     final startIndex = (level - 1) * 3;
     final endIndex = startIndex + 3;
-    
+
     if (startIndex >= sampleQuestions.length) return null;
-    
+
     final questions = sampleQuestions.sublist(
       startIndex,
       endIndex > sampleQuestions.length ? sampleQuestions.length : endIndex,
@@ -32,7 +32,6 @@ class QuizService {
   }
 
   int getRequiredScoreForLevel(int level) {
-    // Para passar no nível, precisa acertar pelo menos 2 de 3 questões
     return 2;
   }
 
@@ -41,7 +40,8 @@ class QuizService {
       final dailyQuiz = Quiz(
         id: 'daily_quiz',
         title: 'Daily English Challenge',
-        description: 'Teste diário para praticar seu inglês! Complete para ganhar pontos extras.',
+        description:
+            'Teste diário para praticar seu inglês! Complete para ganhar pontos extras.',
         difficulty: 2,
         isDailyQuiz: true,
         questions: [
@@ -57,42 +57,22 @@ class QuizService {
           ),
           Question(
             text: 'Qual é a tradução de "cat" em português?',
-            options: [
-              'Cachorro',
-              'Pássaro',
-              'Gato',
-              'Coelho'
-            ],
+            options: ['Cachorro', 'Pássaro', 'Gato', 'Coelho'],
             correctOptionIndex: 2,
           ),
           Question(
             text: 'Complete a frase: "I ___ a student"',
-            options: [
-              'is',
-              'are',
-              'am',
-              'be'
-            ],
+            options: ['is', 'are', 'am', 'be'],
             correctOptionIndex: 2,
           ),
           Question(
             text: 'Qual é o plural correto de "child"?',
-            options: [
-              'childs',
-              'childen',
-              'children',
-              'child'
-            ],
+            options: ['childs', 'childen', 'children', 'child'],
             correctOptionIndex: 2,
           ),
           Question(
             text: 'Como se diz "vermelho" em inglês?',
-            options: [
-              'blue',
-              'green',
-              'yellow',
-              'red'
-            ],
+            options: ['blue', 'green', 'yellow', 'red'],
             correctOptionIndex: 3,
           ),
         ],
@@ -100,7 +80,6 @@ class QuizService {
 
       await _quizBox.put(dailyQuiz.id, dailyQuiz);
 
-      // Adicione outros quizzes regulares aqui
       final regularQuiz = Quiz(
         id: 'quiz_1',
         title: 'Introdução ao Design',

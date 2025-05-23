@@ -4,6 +4,7 @@ import '../services/auth_service.dart';
 import 'levels_page.dart';
 import '../services/notification_service.dart';
 import 'daily_quiz_page.dart';
+import 'cultural_module_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -38,7 +39,8 @@ class HomePage extends StatelessWidget {
                       if (auth.userData?['picture'] != null)
                         CircleAvatar(
                           radius: 15,
-                          backgroundImage: NetworkImage(auth.userData!['picture']),
+                          backgroundImage:
+                              NetworkImage(auth.userData!['picture']),
                         )
                       else
                         const CircleAvatar(
@@ -101,7 +103,8 @@ class HomePage extends StatelessWidget {
                       () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const DailyQuizPage()),
+                          MaterialPageRoute(
+                              builder: (context) => const DailyQuizPage()),
                         );
                       },
                     ),
@@ -112,7 +115,8 @@ class HomePage extends StatelessWidget {
                       () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const LevelsPage()),
+                          MaterialPageRoute(
+                              builder: (context) => const LevelsPage()),
                         );
                       },
                     ),
@@ -121,11 +125,10 @@ class HomePage extends StatelessWidget {
                       context,
                       'Módulo Cultural',
                       () {
-                        // Navigate to cultural module
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Coming soon!'),
-                          ),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (context) => const CulturalModulePage()),
                         );
                       },
                     ),
@@ -144,7 +147,8 @@ class HomePage extends StatelessWidget {
                                 if (!success && context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('Failed to sign in. Please try again.'),
+                                      content: Text(
+                                          'Failed to sign in. Please try again.'),
                                     ),
                                   );
                                 }
@@ -168,7 +172,8 @@ class HomePage extends StatelessWidget {
                         NotificationService().showInstantNotification(
                           id: 100,
                           title: 'Teste de Notificação! 🎯',
-                          body: 'Esta é uma notificação de teste. O sistema está funcionando!',
+                          body:
+                              'Esta é uma notificação de teste. O sistema está funcionando!',
                         );
                       },
                       child: const Text('Testar Notificação'),
@@ -180,7 +185,8 @@ class HomePage extends StatelessWidget {
                         await NotificationService().scheduleDailyNotification(
                           id: 1,
                           title: 'Hora do Quiz Diário! 🎯',
-                          body: 'Venha testar seus conhecimentos e ganhar recompensas!',
+                          body:
+                              'Venha testar seus conhecimentos e ganhar recompensas!',
                           hour: 10,
                           minute: 0,
                         );
@@ -191,10 +197,11 @@ class HomePage extends StatelessWidget {
                           hour: 18,
                           minute: 0,
                         );
-                        
+
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Notificações diárias reagendadas com sucesso!'),
+                            content: Text(
+                                'Notificações diárias reagendadas com sucesso!'),
                           ),
                         );
                       },
@@ -211,7 +218,8 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildButton(BuildContext context, String text, VoidCallback onPressed) {
+  Widget _buildButton(
+      BuildContext context, String text, VoidCallback onPressed) {
     return ElevatedButton(
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(

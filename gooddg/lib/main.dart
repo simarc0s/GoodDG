@@ -27,7 +27,7 @@ void main() async {
 
   // Inicializa o serviço de notificações
   await NotificationService().initialize();
-  
+
   // Agenda notificações diárias
   await NotificationService().scheduleDailyNotification(
     id: 1,
@@ -44,7 +44,7 @@ void main() async {
     hour: 18,
     minute: 0,
   );
-  
+
   runApp(
     ChangeNotifierProvider(
       create: (_) => AuthService(),

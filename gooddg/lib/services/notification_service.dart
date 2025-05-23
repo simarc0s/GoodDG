@@ -9,7 +9,8 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._();
 
-  final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _notifications =
+      FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
   Future<void> initialize() async {
@@ -19,7 +20,8 @@ class NotificationService {
       tz.initializeTimeZones();
 
       if (!kIsWeb) {
-        const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+        const androidSettings =
+            AndroidInitializationSettings('@mipmap/ic_launcher');
         const iosSettings = DarwinInitializationSettings(
           requestAlertPermission: true,
           requestBadgePermission: true,
@@ -44,7 +46,6 @@ class NotificationService {
   Future<void> _requestPermission() async {
     try {
       if (kIsWeb) {
-        // Solicita permissão usando a API nativa do navegador
         final permission = await html.Notification.requestPermission();
         print('Permissão de notificação do navegador: $permission');
       }
@@ -60,9 +61,8 @@ class NotificationService {
   }) async {
     try {
       print('Tentando mostrar notificação: $title');
-      
+
       if (kIsWeb) {
-        // No navegador, usa a API nativa de notificações
         if (html.Notification.permission == 'granted') {
           html.Notification(title, body: body);
           print('Notificação web enviada com sucesso!');
@@ -74,7 +74,6 @@ class NotificationService {
           }
         }
       } else {
-        // Em dispositivos móveis/desktop, usa o plugin flutter_local_notifications
         final details = NotificationDetails(
           android: const AndroidNotificationDetails(
             'instant_notifications',
@@ -103,7 +102,6 @@ class NotificationService {
   }) async {
     try {
       if (kIsWeb) {
-        // No navegador, mostra uma notificação instantânea
         await showInstantNotification(id: id, title: title, body: body);
       } else {
         await _notifications.zonedSchedule(
@@ -172,4 +170,4 @@ class NotificationService {
       print('Erro ao cancelar todas as notificações: $e');
     }
   }
-} 
+}
