@@ -10,11 +10,12 @@ import 'package:http/http.dart' as http;
 class AuthService with ChangeNotifier {
   late OAuth2Helper _oauth2Helper;
   late OAuth2Client _client;
-  final String _clientId = '164054824035-nj1d46keapf1m1qetfk4gveoevqi2pah.apps.googleusercontent.com';
+  final String _clientId = 'Ov23li0i9Iyg5oKk5Jwo'; // GitHub Client ID
   bool _isAuthenticated = false;
   Map<String, dynamic>? _userData;
   bool _isAuthenticating = false;
   final _storage = const FlutterSecureStorage();
+  final String _redirectUri = 'http://localhost:5000/oauth2callback.html';
 
   bool get isAuthenticated => _isAuthenticated;
   Map<String, dynamic>? get userData => _userData;
@@ -22,9 +23,9 @@ class AuthService with ChangeNotifier {
 
   AuthService() {
     _client = OAuth2Client(
-      authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
-      tokenUrl: 'https://oauth2.googleapis.com/token',
-      redirectUri: 'http://localhost:5000/oauth2callback',
+      authorizeUrl: 'https://github.com/login/oauth/authorize',
+      tokenUrl: 'https://github.com/login/oauth/access_token',
+      redirectUri: _redirectUri,
       customUriScheme: 'http',
     );
 
@@ -32,8 +33,94 @@ class AuthService with ChangeNotifier {
       _client,
       grantType: OAuth2Helper.authorizationCode,
       clientId: _clientId,
-      scopes: ['email', 'profile', 'openid'],
+      scopes: ['read:user', 'user:email'],
     );
+
+    if (kIsWeb) {
+      print('Setting up message listener...');
+      html.window.onMessage.listen((event) {
+        print('Received message from popup: ${event.data}');
+        if (event.data is Map && event.data['type'] == 'oauth2callback') {
+          final url = event.data['url'] as String;
+          print('Got callback URL: $url');
+          final uri = Uri.parse(url);
+          final code = uri.queryParameters['code'];
+          final error = uri.queryParameters['error'];
+
+          if (error != null) {
+            print('Received error from GitHub: $error');
+            _isAuthenticating = false;
+            notifyListeners();
+            return;
+          }
+
+          if (code != null) {
+            print('Found auth code in URL, handling...');
+            _handleAuthCode(code);
+          } else {
+            print('No code found in URL');
+            _isAuthenticating = false;
+            notifyListeners();
+          }
+        } else {
+          print('Received unknown message type');
+        }
+      });
+    }
+  }
+
+  Future<void> _handleAuthCode(String code) async {
+    try {
+      print('Handling auth code: ${code.substring(0, 5)}...');
+
+      final response = await http.post(
+        Uri.parse('http://localhost:3000/proxy/token'),
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'client_id': _clientId,
+          'client_secret': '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',
+          'code': code,
+          'redirect_uri': _redirectUri,
+        }),
+      );
+
+      print('Token response status: ${response.statusCode}');
+      print('Token response body: ${response.body}');
+
+      if (response.statusCode != 200) {
+        print('Error getting token: ${response.statusCode}');
+        _isAuthenticated = false;
+        _isAuthenticating = false;
+        notifyListeners();
+        return;
+      }
+
+      final data = jsonDecode(response.body);
+      if (data['access_token'] != null) {
+        print('Got access token, storing...');
+        await _storage.write(
+          key: 'access_token',
+          value: data['access_token'],
+        );
+
+        _isAuthenticated = true;
+        await _fetchUserInfo();
+        print('Authentication complete!');
+      } else {
+        print('No access token in response: $data');
+        _isAuthenticated = false;
+      }
+    } catch (e, stackTrace) {
+      print('Error handling auth code: $e');
+      print('Stack trace: $stackTrace');
+      _isAuthenticated = false;
+    } finally {
+      _isAuthenticating = false;
+      notifyListeners();
+    }
   }
 
   Future<bool> signIn() async {
@@ -42,43 +129,43 @@ class AuthService with ChangeNotifier {
       _isAuthenticating = true;
       notifyListeners();
 
-      // Clear any existing tokens
       await _storage.deleteAll();
 
-      // Get access token
-      final token = await _oauth2Helper.getToken();
-      if (token != null) {
-        await _storage.write(
-          key: 'access_token',
-          value: token.accessToken,
+      if (kIsWeb) {
+        final url =
+            Uri.parse('https://github.com/login/oauth/authorize').replace(
+          queryParameters: {
+            'client_id': _clientId,
+            'redirect_uri': _redirectUri,
+            'scope': 'read:user user:email',
+            'state': DateTime.now().millisecondsSinceEpoch.toString(),
+          },
         );
-        
-        if (token.refreshToken != null) {
-          await _storage.write(
-            key: 'refresh_token',
-            value: token.refreshToken,
-          );
+
+        print('Opening GitHub auth URL: ${url.toString()}');
+        final authWindow = html.window.open(
+          url.toString(),
+          'github_oauth',
+          'width=800,height=600,status=yes,scrollbars=yes',
+        );
+
+        if (authWindow == null) {
+          print('Failed to open auth window - popup might be blocked');
+          _isAuthenticating = false;
+          notifyListeners();
+          return false;
         }
 
-        await _storage.write(
-          key: 'expires_at',
-          value: DateTime.now()
-              .add(Duration(seconds: token.expiresIn ?? 3600))
-              .toIso8601String(),
-        );
-
-        _isAuthenticated = true;
-        await _fetchUserInfo();
         return true;
       }
+
       return false;
     } catch (e) {
       print('Authentication error: $e');
       _isAuthenticated = false;
-      return false;
-    } finally {
       _isAuthenticating = false;
       notifyListeners();
+      return false;
     }
   }
 
@@ -101,13 +188,23 @@ class AuthService with ChangeNotifier {
       print('Fetching user info...');
       final token = await _storage.read(key: 'access_token');
       final response = await http.get(
-        Uri.parse('https://www.googleapis.com/oauth2/v2/userinfo'),
+        Uri.parse('https://api.github.com/user'),
         headers: {
-          'Authorization': 'Bearer $token',
+          'Authorization': 'token $token',
+          'Accept': 'application/vnd.github.v3+json',
         },
       );
-      _userData = jsonDecode(response.body);
-      print('User info received: $_userData');
+
+      print('User info response status: ${response.statusCode}');
+      print('User info response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        _userData = jsonDecode(response.body);
+        print('User info received: $_userData');
+      } else {
+        print('Error getting user info: ${response.statusCode}');
+        _userData = null;
+      }
       notifyListeners();
     } catch (e) {
       print('Error getting user info: $e');
@@ -120,19 +217,16 @@ class AuthService with ChangeNotifier {
     try {
       print('Checking auth status...');
       final token = await _storage.read(key: 'access_token');
-      final expiresAt = await _storage.read(key: 'expires_at');
-      
-      if (token != null && expiresAt != null) {
-        final expiry = DateTime.parse(expiresAt);
-        _isAuthenticated = DateTime.now().isBefore(expiry);
-        
-        if (_isAuthenticated && _userData == null) {
+
+      if (token != null) {
+        _isAuthenticated = true;
+        if (_userData == null) {
           await _fetchUserInfo();
         }
       } else {
         _isAuthenticated = false;
       }
-      
+
       print('Auth status: $_isAuthenticated');
       notifyListeners();
       return _isAuthenticated;
@@ -143,4 +237,4 @@ class AuthService with ChangeNotifier {
       return false;
     }
   }
-} 
+}
