@@ -25,13 +25,14 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       quizScores: (fields[5] as Map?)?.cast<String, int>(),
       lastDailyQuizDate: fields[6] as DateTime?,
       totalPoints: fields[7] as int,
+      achievements: (fields[8] as Map?)?.cast<String, bool>(),
     );
   }
 
   @override
   void write(BinaryWriter writer, UserProfile obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.githubId)
       ..writeByte(1)
@@ -47,7 +48,9 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       ..writeByte(6)
       ..write(obj.lastDailyQuizDate)
       ..writeByte(7)
-      ..write(obj.totalPoints);
+      ..write(obj.totalPoints)
+      ..writeByte(8)
+      ..write(obj.achievements);
   }
 
   @override

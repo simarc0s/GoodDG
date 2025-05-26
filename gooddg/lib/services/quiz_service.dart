@@ -2,6 +2,8 @@ import 'package:hive/hive.dart';
 import '../models/quiz_model.dart';
 import '../models/question_model.dart';
 import '../utils/questions_data.dart';
+import '../services/user_profile_service.dart';
+import 'dart:math';
 
 class QuizService {
   static final QuizService _instance = QuizService._internal();
@@ -9,6 +11,7 @@ class QuizService {
   QuizService._internal();
 
   final _quizBox = Hive.box<Quiz>('quizzes');
+  final _random = Random();
 
   Quiz? getQuizByLevel(int level) {
     // Cada nível tem 3 questões
@@ -98,33 +101,51 @@ class QuizService {
     }
   }
 
+  List<Question> _getRandomQuestions(int count) {
+    final availableQuestions = List<Question>.from(sampleQuestions);
+    final selectedQuestions = <Question>[];
+
+    while (selectedQuestions.length < count && availableQuestions.isNotEmpty) {
+      final randomIndex = _random.nextInt(availableQuestions.length);
+      selectedQuestions.add(availableQuestions.removeAt(randomIndex));
+    }
+
+    return selectedQuestions;
+  }
+
   Quiz? getDailyQuiz() {
-    return _quizBox.get('daily_quiz');
+    var dailyQuiz = _quizBox.get('daily_quiz');
+    if (dailyQuiz == null) {
+      // Cria um novo quiz diário com 3 questões aleatórias
+      final questions = _getRandomQuestions(3);
+      dailyQuiz = Quiz(
+        level: 0, // Nível 0 indica que é um quiz diário
+        questions: questions,
+      );
+      _quizBox.put('daily_quiz', dailyQuiz);
+    }
+    return dailyQuiz;
   }
 
   Future<void> completeDailyQuiz(int score) async {
     final dailyQuiz = getDailyQuiz();
     if (dailyQuiz != null) {
-      await _quizBox.put('daily_quiz', Quiz(
-        level: dailyQuiz.level,
-        questions: dailyQuiz.questions,
-      ));
+      final userProfileService = UserProfileService();
+      await userProfileService.completeDailyQuiz();
+      await _quizBox.delete('daily_quiz'); // Remove o quiz diário após completar
     }
   }
 
   bool canTakeDailyQuiz() {
-    final dailyQuiz = getDailyQuiz();
-    if (dailyQuiz == null) return true;
-    return false;
+    final userProfileService = UserProfileService();
+    return userProfileService.canTakeDailyQuiz();
   }
 
   Future<void> resetDailyQuizIfNeeded() async {
-    final dailyQuiz = getDailyQuiz();
-    if (dailyQuiz != null) {
-      await _quizBox.put('daily_quiz', Quiz(
-        level: dailyQuiz.level,
-        questions: dailyQuiz.questions,
-      ));
+    final userProfileService = UserProfileService();
+    if (userProfileService.canTakeDailyQuiz()) {
+      await _quizBox.delete('daily_quiz'); // Remove o quiz antigo
+      getDailyQuiz(); // Cria um novo quiz
     }
   }
 }
