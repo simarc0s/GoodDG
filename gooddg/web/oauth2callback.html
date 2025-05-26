@@ -1,38 +1,67 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Authentication Complete</title>
+    <title>Autenticação Concluída</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
             margin: 0;
-            background-color: #3f51b5;
-            color: white;
+            background-color: #f6f8fa;
+            color: #24292e;
         }
         .container {
             text-align: center;
             padding: 20px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+        }
+        .success-icon {
+            color: #28a745;
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        h2 {
+            margin: 0 0 16px 0;
+            color: #24292e;
+        }
+        p {
+            margin: 0;
+            color: #586069;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 3px solid #3498db;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            margin: 16px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>Authentication Complete</h2>
-        <p>You can close this window and return to the application.</p>
+        <div class="success-icon">✓</div>
+        <h2>Autenticação Concluída</h2>
+        <p>Você será redirecionado automaticamente...</p>
+        <div class="spinner"></div>
     </div>
     <script>
         window.onload = function() {
             try {
                 console.log('Auth callback page loaded');
-                // Get the complete URL with all parameters
                 const url = window.location.href;
                 console.log('URL:', url);
                 
-                // Post the URL back to the opener window
                 if (window.opener) {
                     window.opener.postMessage(
                         {
@@ -42,13 +71,20 @@
                         '*'
                     );
                     console.log('Posted message to opener');
-                    // Close this window after a short delay to ensure message is sent
-                    setTimeout(() => window.close(), 1000);
+                    setTimeout(() => window.close(), 2000);
                 } else {
                     console.error('No opener window found');
+                    document.querySelector('.container').innerHTML = `
+                        <h2>Erro na Autenticação</h2>
+                        <p>Por favor, retorne à aplicação principal e tente novamente.</p>
+                    `;
                 }
             } catch (e) {
                 console.error('Error in callback:', e);
+                document.querySelector('.container').innerHTML = `
+                    <h2>Erro na Autenticação</h2>
+                    <p>Ocorreu um erro. Por favor, tente novamente.</p>
+                `;
             }
         };
     </script>

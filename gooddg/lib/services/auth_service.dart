@@ -81,7 +81,7 @@ class AuthService with ChangeNotifier {
         },
         body: jsonEncode({
           'client_id': _clientId,
-          'client_secret': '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',
+          'client_secret': 'd5da2d392a8ccc01ade8f0afc438b188879639cf',
           'code': code,
           'redirect_uri': _redirectUri,
         }),
@@ -132,8 +132,7 @@ class AuthService with ChangeNotifier {
       await _storage.deleteAll();
 
       if (kIsWeb) {
-        final url =
-            Uri.parse('https://github.com/login/oauth/authorize').replace(
+        final url = Uri.parse('https://github.com/login/oauth/authorize').replace(
           queryParameters: {
             'client_id': _clientId,
             'redirect_uri': _redirectUri,
@@ -146,7 +145,7 @@ class AuthService with ChangeNotifier {
         final authWindow = html.window.open(
           url.toString(),
           'github_oauth',
-          'width=800,height=600,status=yes,scrollbars=yes',
+          'width=500,height=600,menubar=no,toolbar=no,location=no,status=no,left=${(html.window.screen?.width ?? 1024 - 500) ~/ 2},top=${(html.window.screen?.height ?? 768 - 600) ~/ 2}',
         );
 
         if (authWindow == null) {
