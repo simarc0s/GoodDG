@@ -23,10 +23,7 @@ class QuizService {
     );
 
     return Quiz(
-      id: 'level_$level',
-      title: 'Nível $level',
-      description: 'Questões do nível $level',
-      difficulty: level,
+      level: level,
       questions: questions,
     );
   }
@@ -36,70 +33,68 @@ class QuizService {
   }
 
   Future<void> seedInitialQuizzes() async {
-    if (_quizBox.isEmpty) {
-      final dailyQuiz = Quiz(
-        id: 'daily_quiz',
-        title: 'Daily English Challenge',
-        description:
-            'Teste diário para praticar seu inglês! Complete para ganhar pontos extras.',
-        difficulty: 2,
-        isDailyQuiz: true,
-        questions: [
-          Question(
-            text: 'Como se diz "Bom dia" em inglês?',
-            options: [
-              'Good afternoon',
-              'Good morning',
-              'Good evening',
-              'Good night'
-            ],
-            correctOptionIndex: 1,
-          ),
-          Question(
-            text: 'Qual é a tradução de "cat" em português?',
-            options: ['Cachorro', 'Pássaro', 'Gato', 'Coelho'],
-            correctOptionIndex: 2,
-          ),
-          Question(
-            text: 'Complete a frase: "I ___ a student"',
-            options: ['is', 'are', 'am', 'be'],
-            correctOptionIndex: 2,
-          ),
-          Question(
-            text: 'Qual é o plural correto de "child"?',
-            options: ['childs', 'childen', 'children', 'child'],
-            correctOptionIndex: 2,
-          ),
-          Question(
-            text: 'Como se diz "vermelho" em inglês?',
-            options: ['blue', 'green', 'yellow', 'red'],
-            correctOptionIndex: 3,
-          ),
-        ],
-      );
+    final box = await Hive.openBox<Quiz>('quizzes');
+    if (box.isEmpty) {
+      final quizzes = [
+        Quiz(
+          level: 1,
+          questions: [
+            Question(
+              text: 'O que é um algoritmo?',
+              options: [
+                'Um tipo de linguagem de programação',
+                'Uma sequência de passos para resolver um problema',
+                'Um software específico',
+                'Um tipo de hardware'
+              ],
+              correctOptionIndex: 1,
+              explanation: 'Um algoritmo é uma sequência lógica e finita de instruções que devem ser seguidas para resolver um problema. É como uma receita que detalha passo a passo o que deve ser feito.',
+            ),
+            Question(
+              text: 'Qual é a função principal de um compilador?',
+              options: [
+                'Executar o programa',
+                'Traduzir código-fonte para linguagem de máquina',
+                'Criar a interface do usuário',
+                'Conectar à internet'
+              ],
+              correctOptionIndex: 1,
+              explanation: 'O compilador é responsável por traduzir o código-fonte escrito em uma linguagem de programação para linguagem de máquina (código binário) que o computador pode executar diretamente.',
+            ),
+          ],
+        ),
+        Quiz(
+          level: 2,
+          questions: [
+            Question(
+              text: 'O que é uma variável em programação?',
+              options: [
+                'Um valor que nunca muda',
+                'Um espaço na memória para armazenar dados',
+                'Um tipo de função',
+                'Um erro no código'
+              ],
+              correctOptionIndex: 1,
+              explanation: 'Uma variável é um espaço reservado na memória do computador para armazenar dados que podem ser modificados durante a execução do programa. É como uma caixa onde você pode guardar e trocar informações.',
+            ),
+            Question(
+              text: 'O que é um loop em programação?',
+              options: [
+                'Um erro no programa',
+                'Uma variável especial',
+                'Uma estrutura que repete um bloco de código',
+                'Um tipo de dado'
+              ],
+              correctOptionIndex: 2,
+              explanation: 'Um loop é uma estrutura de controle que permite executar um bloco de código repetidamente enquanto uma condição for verdadeira. É útil quando você precisa fazer a mesma tarefa várias vezes.',
+            ),
+          ],
+        ),
+      ];
 
-      await _quizBox.put(dailyQuiz.id, dailyQuiz);
-
-      final regularQuiz = Quiz(
-        id: 'quiz_1',
-        title: 'Introdução ao Design',
-        description: 'Aprenda os conceitos básicos de design',
-        difficulty: 1,
-        questions: [
-          Question(
-            text: 'O que é tipografia?',
-            options: [
-              'Arte de desenhar',
-              'Arte de escrever à mão',
-              'Arte e técnica de criar e compor textos',
-              'Arte de pintar letras'
-            ],
-            correctOptionIndex: 2,
-          ),
-        ],
-      );
-
-      await _quizBox.put(regularQuiz.id, regularQuiz);
+      for (var quiz in quizzes) {
+        await box.add(quiz);
+      }
     }
   }
 
@@ -110,24 +105,26 @@ class QuizService {
   Future<void> completeDailyQuiz(int score) async {
     final dailyQuiz = getDailyQuiz();
     if (dailyQuiz != null) {
-      dailyQuiz.isCompleted = true;
-      dailyQuiz.score = score;
-      dailyQuiz.lastCompletionDate = DateTime.now();
-      await dailyQuiz.save();
+      await _quizBox.put('daily_quiz', Quiz(
+        level: dailyQuiz.level,
+        questions: dailyQuiz.questions,
+      ));
     }
   }
 
   bool canTakeDailyQuiz() {
     final dailyQuiz = getDailyQuiz();
-    return dailyQuiz?.canTakeDailyQuiz ?? false;
+    if (dailyQuiz == null) return true;
+    return false;
   }
 
   Future<void> resetDailyQuizIfNeeded() async {
     final dailyQuiz = getDailyQuiz();
-    if (dailyQuiz != null && dailyQuiz.canTakeDailyQuiz) {
-      dailyQuiz.isCompleted = false;
-      dailyQuiz.score = null;
-      await dailyQuiz.save();
+    if (dailyQuiz != null) {
+      await _quizBox.put('daily_quiz', Quiz(
+        level: dailyQuiz.level,
+        questions: dailyQuiz.questions,
+      ));
     }
   }
 }

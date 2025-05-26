@@ -20,19 +20,22 @@ class QuestionAdapter extends TypeAdapter<Question> {
       text: fields[0] as String,
       options: (fields[1] as List).cast<String>(),
       correctOptionIndex: fields[2] as int,
+      explanation: fields[3] as String,
     );
   }
 
   @override
   void write(BinaryWriter writer, Question obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(4)
       ..writeByte(0)
       ..write(obj.text)
       ..writeByte(1)
       ..write(obj.options)
       ..writeByte(2)
-      ..write(obj.correctOptionIndex);
+      ..write(obj.correctOptionIndex)
+      ..writeByte(3)
+      ..write(obj.explanation);
   }
 
   @override

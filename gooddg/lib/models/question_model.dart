@@ -13,9 +13,13 @@ class Question extends HiveObject {
   @HiveField(2)
   final int correctOptionIndex;
 
+  @HiveField(3)
+  final String explanation;
+
   Question({
     required this.text,
     required this.options,
     required this.correctOptionIndex,
+    required this.explanation,
   });
 }

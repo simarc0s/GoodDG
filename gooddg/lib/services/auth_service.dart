@@ -6,6 +6,7 @@ import 'dart:html' as html;
 import 'dart:async';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'user_profile_service.dart';
 
 class AuthService with ChangeNotifier {
   late OAuth2Helper _oauth2Helper;
@@ -16,6 +17,7 @@ class AuthService with ChangeNotifier {
   bool _isAuthenticating = false;
   final _storage = const FlutterSecureStorage();
   final String _redirectUri = 'http://localhost:5000/oauth2callback.html';
+  final _userProfileService = UserProfileService();
 
   bool get isAuthenticated => _isAuthenticated;
   Map<String, dynamic>? get userData => _userData;
@@ -108,6 +110,9 @@ class AuthService with ChangeNotifier {
 
         _isAuthenticated = true;
         await _fetchUserInfo();
+        if (_userData != null) {
+          await _userProfileService.loginUser(_userData!);
+        }
         print('Authentication complete!');
       } else {
         print('No access token in response: $data');
@@ -172,8 +177,10 @@ class AuthService with ChangeNotifier {
     try {
       print('Signing out...');
       await _storage.deleteAll();
+      await _userProfileService.logoutUser();
       _isAuthenticated = false;
       _userData = null;
+      _isAuthenticating = false;
       notifyListeners();
       print('Successfully signed out');
     } catch (e) {
@@ -218,12 +225,28 @@ class AuthService with ChangeNotifier {
       final token = await _storage.read(key: 'access_token');
 
       if (token != null) {
-        _isAuthenticated = true;
-        if (_userData == null) {
-          await _fetchUserInfo();
+        // Verifica se o token ainda é válido fazendo uma chamada à API do GitHub
+        final response = await http.get(
+          Uri.parse('https://api.github.com/user'),
+          headers: {
+            'Authorization': 'token $token',
+            'Accept': 'application/vnd.github.v3+json',
+          },
+        );
+
+        if (response.statusCode == 200) {
+          _isAuthenticated = true;
+          _userData = jsonDecode(response.body);
+          if (_userData != null) {
+            await _userProfileService.loginUser(_userData!);
+          }
+        } else {
+          // Token inválido, limpa os dados
+          await signOut();
         }
       } else {
         _isAuthenticated = false;
+        _userData = null;
       }
 
       print('Auth status: $_isAuthenticated');
@@ -231,8 +254,7 @@ class AuthService with ChangeNotifier {
       return _isAuthenticated;
     } catch (e) {
       print('Error checking auth status: $e');
-      _isAuthenticated = false;
-      notifyListeners();
+      await signOut();
       return false;
     }
   }

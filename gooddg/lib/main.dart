@@ -7,6 +7,8 @@ import 'pages/home_page.dart';
 import 'services/quiz_service.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
+import 'services/user_profile_service.dart';
+import 'models/user_profile_model.dart';
 import 'package:provider/provider.dart';
 
 void main() async {
@@ -16,14 +18,25 @@ void main() async {
   await Hive.initFlutter();
 
   // Regista os adapters
-  Hive.registerAdapter(QuestionAdapter());
-  Hive.registerAdapter(QuizAdapter());
+  if (!Hive.isAdapterRegistered(0)) {
+    Hive.registerAdapter(QuestionAdapter());
+  }
+  if (!Hive.isAdapterRegistered(1)) {
+    Hive.registerAdapter(QuizAdapter());
+  }
+  if (!Hive.isAdapterRegistered(2)) {
+    Hive.registerAdapter(UserProfileAdapter());
+  }
 
   // Abre as caixas
   await Hive.openBox<Quiz>('quizzes');
   await Hive.openBox('userData');
   await QuizService().seedInitialQuizzes();
   await UserDataService.loadOrInitUserData();
+
+  // Inicializa o serviço de perfil
+  final userProfileService = UserProfileService();
+  await userProfileService.initialize();
 
   // Inicializa o serviço de notificações
   await NotificationService().initialize();
@@ -46,8 +59,11 @@ void main() async {
   );
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthService(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthService()),
+        Provider.value(value: userProfileService),
+      ],
       child: const MyApp(),
     ),
   );

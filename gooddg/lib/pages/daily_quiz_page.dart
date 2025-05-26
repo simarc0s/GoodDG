@@ -15,6 +15,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> {
   int currentQuestionIndex = 0;
   int correctAnswers = 0;
   bool quizCompleted = false;
+  int? currentScore;
 
   @override
   void initState() {
@@ -48,6 +49,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> {
     
     setState(() {
       quizCompleted = true;
+      currentScore = score;
     });
   }
 
@@ -78,7 +80,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> {
               const Text('Volte amanhã para um novo desafio.'),
               const SizedBox(height: 24),
               Text(
-                'Sua pontuação de hoje: ${dailyQuiz!.score}%',
+                'Sua pontuação de hoje: ${currentScore ?? 0}%',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
               ),
             ],
@@ -102,7 +104,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Você completou o quiz diário\nPontuação: ${dailyQuiz!.score}%',
+                'Você completou o quiz diário\nPontuação: ${currentScore ?? 0}%',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 18),
               ),

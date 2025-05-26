@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:hive/hive.dart';  // Import Hive for box access
+import 'package:provider/provider.dart';
+import '../services/user_profile_service.dart';
 import 'quiz_page.dart';
 
 class LevelsPage extends StatefulWidget {
@@ -10,51 +11,30 @@ class LevelsPage extends StatefulWidget {
 }
 
 class _LevelsPageState extends State<LevelsPage> {
-  int highestLevelUnlocked = 1;
-  final int totalLevels = 10; // Increased number of levels
-
-  @override
-  void initState() {
-    super.initState();
-
-    // Read the unlocked level value from 'userData' box
-    final box = Hive.box('userData');
-    highestLevelUnlocked = box.get('highestLevel', defaultValue: 1); // Default value 1 if it doesn't exist
-  }
-
-  void _onLevelPressed(int level) async {
-    // Start the quiz and wait for the result
-    bool passed = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => QuizPage(level: level)),
-    );
-
-    if (mounted && passed) {
-      // Simulate that the next level is unlocked only if the user passes
-      setState(() {
-        if (level == highestLevelUnlocked && level < totalLevels) {
-          highestLevelUnlocked++;
-        }
-      });
-
-      // Save the new level in Hive
-      final box = Hive.box('userData');
-      box.put('highestLevel', highestLevelUnlocked);  // Store the new unlocked level
-    } else if (mounted) {
-      // If not passed, show an error message
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não passaste este nível! Tenta novamente.')),
-      );
-    }
-  }
+  final int totalLevels = 10;
 
   @override
   Widget build(BuildContext context) {
+    final userProfileService = Provider.of<UserProfileService>(context);
+    final highestLevelUnlocked = userProfileService.getHighestLevel();
+    final quizScores = userProfileService.getQuizScores();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Percurso de Aprendizagem'),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
+        actions: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Text(
+                'Pontos: ${userProfileService.getTotalPoints()}',
+                style: const TextStyle(fontSize: 16),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Container(
         decoration: BoxDecoration(
@@ -82,6 +62,7 @@ class _LevelsPageState extends State<LevelsPage> {
                   final level = index + 1;
                   final isUnlocked = level <= highestLevelUnlocked;
                   final isCompleted = level < highestLevelUnlocked;
+                  final levelScore = quizScores['level_$level'] ?? 0;
 
                   return Column(
                     children: [
@@ -90,7 +71,12 @@ class _LevelsPageState extends State<LevelsPage> {
                           if (level % 2 == 0) const Spacer(),
                           Expanded(
                             flex: 2,
-                            child: _buildLevelButton(level, isUnlocked, isCompleted),
+                            child: _buildLevelButton(
+                              level,
+                              isUnlocked,
+                              isCompleted,
+                              levelScore,
+                            ),
                           ),
                           if (level % 2 == 1) const Spacer(),
                         ],
@@ -101,9 +87,9 @@ class _LevelsPageState extends State<LevelsPage> {
                           child: CustomPaint(
                             size: Size(MediaQuery.of(context).size.width * 0.5, 60),
                             painter: PathPainter(
-                                isUnlocked: level < highestLevelUnlocked,  // Only unlocked if this level is completed
-                                isLeftToRight: level % 2 == 0,
-                                isCompleted: level <= (highestLevelUnlocked - 2),
+                              isUnlocked: level < highestLevelUnlocked,
+                              isLeftToRight: level % 2 == 0,
+                              isCompleted: level <= (highestLevelUnlocked - 2),
                             ),
                           ),
                         ),
@@ -118,7 +104,7 @@ class _LevelsPageState extends State<LevelsPage> {
     );
   }
 
-  Widget _buildLevelButton(int level, bool isUnlocked, bool isCompleted) {
+  Widget _buildLevelButton(int level, bool isUnlocked, bool isCompleted, int levelScore) {
     return Container(
       height: 80,
       decoration: BoxDecoration(
@@ -151,24 +137,55 @@ class _LevelsPageState extends State<LevelsPage> {
                   'Nível $level',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 20,
+                    fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (isCompleted) 
-                  const SizedBox(height: 4),
-                if (isCompleted)
+                if (levelScore > 0) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Pontos: $levelScore',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+                if (isCompleted) ...[
+                  const SizedBox(height: 2),
                   const Icon(
                     Icons.check_circle,
                     color: Colors.white,
-                    size: 20,
+                    size: 16,
                   ),
+                ],
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  void _onLevelPressed(int level) async {
+    final userProfileService = Provider.of<UserProfileService>(context, listen: false);
+    
+    // Start the quiz and wait for the result
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => QuizPage(level: level)),
+    );
+
+    if (mounted && result == true) {
+      // Update the user's profile with the new level
+      await userProfileService.updateHighestLevel(level + 1);
+      setState(() {}); // Refresh the UI
+    } else if (mounted) {
+      // If not passed, show an error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não passaste este nível! Tenta novamente.')),
+      );
+    }
   }
 }
 
