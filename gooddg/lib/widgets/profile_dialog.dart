@@ -29,7 +29,7 @@ class ProfileDialog extends StatelessWidget {
             Text(
               userProfileService.currentProfile?.name ?? 
               userProfileService.currentProfile?.username ?? 
-              'User',
+              'Utilizador',
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -66,7 +66,7 @@ class ProfileDialog extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Text('Points'),
+                      const Text('Pontos'),
                     ],
                   ),
                   Column(
@@ -80,7 +80,7 @@ class ProfileDialog extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Text('Level'),
+                      const Text('Nível'),
                     ],
                   ),
                   Column(
@@ -94,7 +94,7 @@ class ProfileDialog extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Text('Achievements'),
+                      const Text('Conquistas'),
                     ],
                   ),
                 ],
@@ -102,7 +102,7 @@ class ProfileDialog extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             const Text(
-              'Achievements',
+              'Conquistas',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -111,7 +111,7 @@ class ProfileDialog extends StatelessWidget {
             const SizedBox(height: 16),
             if (achievements.isEmpty)
               const Text(
-                'Complete challenges to earn achievements!',
+                'Completa desafios para ganhar conquistas!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.grey,
@@ -140,34 +140,44 @@ class ProfileDialog extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    final notificationService = NotificationService();
-                    await notificationService.showInstantNotification(
-                      id: 0,
-                      title: 'Test Notification',
-                      body: 'This is a test notification!',
-                    );
-                  },
-                  icon: const Icon(Icons.notifications),
-                  label: const Text('Test Notification'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.indigo,
-                    foregroundColor: Colors.white,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        final notificationService = NotificationService();
+                        await notificationService.showInstantNotification(
+                          id: 0,
+                          title: 'Testar Notificação',
+                          body: 'Isto é uma notificação de teste!',
+                        );
+                      },
+                      icon: const Icon(Icons.notifications),
+                      label: const Text('Testar Notificação'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.indigo,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
-                ElevatedButton.icon(
-                  onPressed: () async {
-                    await authService.signOut();
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Logout'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        await authService.signOut();
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Terminar Sessão'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -175,7 +185,7 @@ class ProfileDialog extends StatelessWidget {
             const SizedBox(height: 16),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close'),
+              child: const Text('Fechar'),
             ),
           ],
         ),

@@ -108,7 +108,7 @@ class HomePage extends StatelessWidget {
                                   Text(
                                     auth.userData?['name'] ??
                                         auth.userData?['login'] ??
-                                        'User',
+                                        'Utilizador',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
@@ -135,7 +135,7 @@ class HomePage extends StatelessWidget {
                         children: [
                           _buildMenuButton(
                             context,
-                            'Start Learning',
+                            'Começar a Aprender',
                             Icons.school,
                             () {
                               Navigator.push(
@@ -149,7 +149,7 @@ class HomePage extends StatelessWidget {
                           const SizedBox(height: 16),
                           _buildMenuButton(
                             context,
-                            'Daily Quiz',
+                            'Quiz Diário',
                             Icons.calendar_today,
                             () {
                               Navigator.push(
@@ -163,7 +163,7 @@ class HomePage extends StatelessWidget {
                           const SizedBox(height: 16),
                           _buildMenuButton(
                             context,
-                            'Cultural Module',
+                            'Módulo Cultural',
                             Icons.public,
                             () {
                               Navigator.push(
@@ -182,7 +182,7 @@ class HomePage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        'Welcome to GoodDG',
+                        'Bem-vindo ao GoodDG',
                         style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.bold,
@@ -191,7 +191,7 @@ class HomePage extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'Learn English in a fun and interactive way',
+                        'Aprende inglês de forma divertida e interativa',
                         style: TextStyle(
                           fontSize: 18,
                           color: Colors.white,
@@ -201,7 +201,7 @@ class HomePage extends StatelessWidget {
                       const SizedBox(height: 32),
                       _buildButton(
                         context,
-                        auth.isAuthenticated ? 'Sign Out' : 'Sign In with GitHub',
+                        auth.isAuthenticated ? 'Terminar Sessão' : 'Iniciar Sessão com GitHub',
                         () async {
                           try {
                             if (auth.isAuthenticated) {
@@ -212,7 +212,7 @@ class HomePage extends StatelessWidget {
                           } catch (e) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Error: $e'),
+                                content: Text('Erro: $e'),
                                 backgroundColor: Colors.red,
                               ),
                             );
