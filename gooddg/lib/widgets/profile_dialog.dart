@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/achievement_model.dart';
 import '../services/user_profile_service.dart';
+import '../services/auth_service.dart';
+import '../services/notification_service.dart';
 import 'package:provider/provider.dart';
 
 class ProfileDialog extends StatelessWidget {
@@ -9,6 +11,7 @@ class ProfileDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final userProfileService = Provider.of<UserProfileService>(context);
+    final authService = Provider.of<AuthService>(context);
     final achievements = userProfileService.currentProfile?.getAchievements() ?? [];
     final totalPoints = userProfileService.getTotalPoints();
     final highestLevel = userProfileService.getHighestLevel();
@@ -26,7 +29,7 @@ class ProfileDialog extends StatelessWidget {
             Text(
               userProfileService.currentProfile?.name ?? 
               userProfileService.currentProfile?.username ?? 
-              'Utilizador',
+              'User',
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -63,7 +66,7 @@ class ProfileDialog extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Text('Pontos'),
+                      const Text('Points'),
                     ],
                   ),
                   Column(
@@ -77,7 +80,7 @@ class ProfileDialog extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Text('Nível'),
+                      const Text('Level'),
                     ],
                   ),
                   Column(
@@ -91,7 +94,7 @@ class ProfileDialog extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Text('Conquistas'),
+                      const Text('Achievements'),
                     ],
                   ),
                 ],
@@ -99,7 +102,7 @@ class ProfileDialog extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             const Text(
-              'Conquistas',
+              'Achievements',
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -108,7 +111,7 @@ class ProfileDialog extends StatelessWidget {
             const SizedBox(height: 16),
             if (achievements.isEmpty)
               const Text(
-                'Complete desafios para ganhar conquistas!',
+                'Complete challenges to earn achievements!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.grey,
@@ -134,9 +137,45 @@ class ProfileDialog extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 24),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    final notificationService = NotificationService();
+                    await notificationService.showInstantNotification(
+                      id: 0,
+                      title: 'Test Notification',
+                      body: 'This is a test notification!',
+                    );
+                  },
+                  icon: const Icon(Icons.notifications),
+                  label: const Text('Test Notification'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.indigo,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    await authService.signOut();
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Logout'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Fechar'),
+              child: const Text('Close'),
             ),
           ],
         ),

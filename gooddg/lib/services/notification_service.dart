@@ -12,6 +12,8 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  DateTime? _lastNotificationTime;
+  static const Duration _notificationCooldown = Duration(seconds: 5);
 
   Future<void> initialize() async {
     if (_initialized) return;
@@ -37,9 +39,9 @@ class NotificationService {
       }
 
       _initialized = true;
-      print('Serviço de notificações inicializado com sucesso!');
+      print('Notification service initialized successfully!');
     } catch (e) {
-      print('Erro ao inicializar notificações: $e');
+      print('Error initializing notifications: $e');
     }
   }
 
@@ -47,11 +49,19 @@ class NotificationService {
     try {
       if (kIsWeb) {
         final permission = await html.Notification.requestPermission();
-        print('Permissão de notificação do navegador: $permission');
+        print('Browser notification permission: $permission');
       }
     } catch (e) {
-      print('Erro ao solicitar permissão: $e');
+      print('Error requesting permission: $e');
     }
+  }
+
+  bool _canShowNotification() {
+    if (_lastNotificationTime == null) return true;
+    
+    final now = DateTime.now();
+    final timeSinceLastNotification = now.difference(_lastNotificationTime!);
+    return timeSinceLastNotification >= _notificationCooldown;
   }
 
   Future<void> showInstantNotification({
@@ -60,17 +70,23 @@ class NotificationService {
     required String body,
   }) async {
     try {
-      print('Tentando mostrar notificação: $title');
+      if (!_canShowNotification()) {
+        print('Notification blocked by cooldown');
+        return;
+      }
+
+      print('Attempting to show notification: $title');
+      _lastNotificationTime = DateTime.now();
 
       if (kIsWeb) {
         if (html.Notification.permission == 'granted') {
           html.Notification(title, body: body);
-          print('Notificação web enviada com sucesso!');
+          print('Web notification sent successfully!');
         } else {
           await _requestPermission();
           if (html.Notification.permission == 'granted') {
             html.Notification(title, body: body);
-            print('Notificação web enviada com sucesso após permissão!');
+            print('Web notification sent successfully after permission!');
           }
         }
       } else {
@@ -78,7 +94,7 @@ class NotificationService {
           android: const AndroidNotificationDetails(
             'instant_notifications',
             'Instant Notifications',
-            channelDescription: 'Notificações instantâneas para teste',
+            channelDescription: 'Instant notifications for testing',
             importance: Importance.high,
             priority: Priority.high,
           ),
@@ -86,10 +102,10 @@ class NotificationService {
         );
 
         await _notifications.show(id, title, body, details);
-        print('Notificação móvel/desktop enviada com sucesso!');
+        print('Mobile/desktop notification sent successfully!');
       }
     } catch (e) {
-      print('Erro ao mostrar notificação: $e');
+      print('Error showing notification: $e');
     }
   }
 
@@ -101,6 +117,13 @@ class NotificationService {
     required int minute,
   }) async {
     try {
+      if (!_canShowNotification()) {
+        print('Scheduled notification blocked by cooldown');
+        return;
+      }
+
+      _lastNotificationTime = DateTime.now();
+
       if (kIsWeb) {
         await showInstantNotification(id: id, title: title, body: body);
       } else {
@@ -113,7 +136,7 @@ class NotificationService {
             android: AndroidNotificationDetails(
               'daily_notifications',
               'Daily Notifications',
-              channelDescription: 'Notificações diárias do GoodDG',
+              channelDescription: 'Daily notifications from GoodDG',
               importance: Importance.high,
               priority: Priority.high,
             ),
@@ -124,10 +147,10 @@ class NotificationService {
               UILocalNotificationDateInterpretation.absoluteTime,
           matchDateTimeComponents: DateTimeComponents.time,
         );
-        print('Notificação agendada para ${hour}:${minute}');
+        print('Notification scheduled for $hour:$minute');
       }
     } catch (e) {
-      print('Erro ao agendar notificação: $e');
+      print('Error scheduling notification: $e');
     }
   }
 
@@ -153,10 +176,10 @@ class NotificationService {
     try {
       if (!kIsWeb) {
         await _notifications.cancel(id);
-        print('Notificação $id cancelada');
+        print('Notification $id cancelled');
       }
     } catch (e) {
-      print('Erro ao cancelar notificação: $e');
+      print('Error cancelling notification: $e');
     }
   }
 
@@ -164,10 +187,10 @@ class NotificationService {
     try {
       if (!kIsWeb) {
         await _notifications.cancelAll();
-        print('Todas as notificações canceladas');
+        print('All notifications cancelled');
       }
     } catch (e) {
-      print('Erro ao cancelar todas as notificações: $e');
+      print('Error cancelling all notifications: $e');
     }
   }
 }
