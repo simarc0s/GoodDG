@@ -75,14 +75,14 @@
                 } else {
                     console.error('No opener window found');
                     document.querySelector('.container').innerHTML = `
-                        <h2>Erro na Autenticação</h2>
-                        <p>Por favor, retorne à aplicação principal e tente novamente.</p>
+                        <h2>Erro na Autenticacao</h2>
+                        <p>Por favor, retorne a aplicacao principal e tente novamente.</p>
                     `;
                 }
             } catch (e) {
                 console.error('Error in callback:', e);
                 document.querySelector('.container').innerHTML = `
-                    <h2>Erro na Autenticação</h2>
+                    <h2>Erro na Autenticacao</h2>
                     <p>Ocorreu um erro. Por favor, tente novamente.</p>
                 `;
             }
