@@ -14,7 +14,7 @@ class QuizService {
   final _random = Random();
 
   Quiz? getQuizByLevel(int level) {
-    // Cada nível tem 3 questões
+    // Each level has 3 questions
     final startIndex = (level - 1) * 3;
     final endIndex = startIndex + 3;
 
@@ -38,70 +38,36 @@ class QuizService {
   Future<void> seedInitialQuizzes() async {
     final box = await Hive.openBox<Quiz>('quizzes');
     if (box.isEmpty) {
-      final quizzes = [
-        Quiz(
-          level: 1,
-          questions: [
-            Question(
-              text: 'O que é um algoritmo?',
-              options: [
-                'Um tipo de linguagem de programação',
-                'Uma sequência de passos para resolver um problema',
-                'Um software específico',
-                'Um tipo de hardware'
-              ],
-              correctOptionIndex: 1,
-              explanation: 'Um algoritmo é uma sequência lógica e finita de instruções que devem ser seguidas para resolver um problema. É como uma receita que detalha passo a passo o que deve ser feito.',
-            ),
-            Question(
-              text: 'Qual é a função principal de um compilador?',
-              options: [
-                'Executar o programa',
-                'Traduzir código-fonte para linguagem de máquina',
-                'Criar a interface do usuário',
-                'Conectar à internet'
-              ],
-              correctOptionIndex: 1,
-              explanation: 'O compilador é responsável por traduzir o código-fonte escrito em uma linguagem de programação para linguagem de máquina (código binário) que o computador pode executar diretamente.',
-            ),
-          ],
-        ),
-        Quiz(
-          level: 2,
-          questions: [
-            Question(
-              text: 'O que é uma variável em programação?',
-              options: [
-                'Um valor que nunca muda',
-                'Um espaço na memória para armazenar dados',
-                'Um tipo de função',
-                'Um erro no código'
-              ],
-              correctOptionIndex: 1,
-              explanation: 'Uma variável é um espaço reservado na memória do computador para armazenar dados que podem ser modificados durante a execução do programa. É como uma caixa onde você pode guardar e trocar informações.',
-            ),
-            Question(
-              text: 'O que é um loop em programação?',
-              options: [
-                'Um erro no programa',
-                'Uma variável especial',
-                'Uma estrutura que repete um bloco de código',
-                'Um tipo de dado'
-              ],
-              correctOptionIndex: 2,
-              explanation: 'Um loop é uma estrutura de controle que permite executar um bloco de código repetidamente enquanto uma condição for verdadeira. É útil quando você precisa fazer a mesma tarefa várias vezes.',
-            ),
-          ],
-        ),
-      ];
-
-      for (var quiz in quizzes) {
+      // Create quizzes for each level using questions from questions_data.dart
+      for (int level = 1; level <= 10; level++) {
+        final startIndex = (level - 1) * 3;
+        final endIndex = startIndex + 3;
+        
+        if (startIndex >= sampleQuestions.length) break;
+        
+        final questions = sampleQuestions.sublist(
+          startIndex,
+          endIndex > sampleQuestions.length ? sampleQuestions.length : endIndex,
+        );
+        
+        final quiz = Quiz(
+          level: level,
+          questions: questions,
+        );
+        
         await box.add(quiz);
       }
     }
   }
 
   List<Question> _getRandomQuestions(int count) {
+    print('Getting $count random questions...');
+    if (sampleQuestions.isEmpty) {
+      print('No questions available in sampleQuestions');
+      return [];
+    }
+
+    print('Total available questions: ${sampleQuestions.length}');
     final availableQuestions = List<Question>.from(sampleQuestions);
     final selectedQuestions = <Question>[];
 
@@ -110,30 +76,57 @@ class QuizService {
       selectedQuestions.add(availableQuestions.removeAt(randomIndex));
     }
 
+    print('Selected ${selectedQuestions.length} questions');
     return selectedQuestions;
   }
 
   Quiz? getDailyQuiz() {
+    final userProfileService = UserProfileService();
+    print('Checking if user can take daily quiz...');
+    if (!userProfileService.canTakeDailyQuiz()) {
+      print('User cannot take daily quiz today - cooldown active');
+      return null;
+    }
+
+    print('Getting daily quiz from box...');
     var dailyQuiz = _quizBox.get('daily_quiz');
     if (dailyQuiz == null) {
-      // Cria um novo quiz diário com 3 questões aleatórias
-      final questions = _getRandomQuestions(3);
-      dailyQuiz = Quiz(
-        level: 0, // Nível 0 indica que é um quiz diário
-        questions: questions,
-      );
-      _quizBox.put('daily_quiz', dailyQuiz);
+      print('No daily quiz found, creating new one...');
+      try {
+        // Create a new daily quiz with 3 random questions
+        print('Getting random questions...');
+        final questions = _getRandomQuestions(3);
+        print('Got ${questions.length} random questions');
+        if (questions.isNotEmpty) {
+          dailyQuiz = Quiz(
+            level: 0, // Level 0 indicates it's a daily quiz
+            questions: questions,
+          );
+          print('Saving daily quiz to box...');
+          _quizBox.put('daily_quiz', dailyQuiz);
+          print('Daily quiz saved successfully');
+        } else {
+          print('Could not get questions for daily quiz');
+          return null;
+        }
+      } catch (e) {
+        print('Error creating daily quiz: $e');
+        return null;
+      }
+    } else {
+      print('Found existing daily quiz');
     }
     return dailyQuiz;
   }
 
   Future<void> completeDailyQuiz(int score) async {
-    final dailyQuiz = getDailyQuiz();
-    if (dailyQuiz != null) {
-      final userProfileService = UserProfileService();
-      await userProfileService.completeDailyQuiz();
-      await _quizBox.delete('daily_quiz'); // Remove o quiz diário após completar
-    }
+    final userProfileService = UserProfileService();
+    print('Completing daily quiz with score: $score');
+    await userProfileService.updateQuizScore('daily_quiz', score);
+    await userProfileService.completeDailyQuiz();
+    print('Removing daily quiz from box...');
+    await _quizBox.delete('daily_quiz'); // Remove daily quiz after completion
+    print('Daily quiz completed and removed');
   }
 
   bool canTakeDailyQuiz() {
@@ -142,10 +135,19 @@ class QuizService {
   }
 
   Future<void> resetDailyQuizIfNeeded() async {
+    print('Checking if daily quiz needs reset...');
     final userProfileService = UserProfileService();
     if (userProfileService.canTakeDailyQuiz()) {
-      await _quizBox.delete('daily_quiz'); // Remove o quiz antigo
-      getDailyQuiz(); // Cria um novo quiz
+      final dailyQuiz = _quizBox.get('daily_quiz');
+      if (dailyQuiz == null) {
+        print('Creating new daily quiz...');
+        getDailyQuiz(); // Create a new quiz
+        print('Daily quiz created');
+      } else {
+        print('Daily quiz already exists');
+      }
+    } else {
+      print('Daily quiz does not need reset');
     }
   }
 }

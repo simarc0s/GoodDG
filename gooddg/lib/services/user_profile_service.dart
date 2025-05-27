@@ -1,7 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 import '../models/user_profile_model.dart';
 
-class UserProfileService {
+class UserProfileService extends ChangeNotifier {
   static final UserProfileService _instance = UserProfileService._internal();
   factory UserProfileService() => _instance;
   UserProfileService._internal();
@@ -32,6 +33,7 @@ class UserProfileService {
       await _profilesBox.put(githubId, _currentProfile!);
     }
 
+    notifyListeners();
     return _currentProfile!;
   }
 
@@ -39,24 +41,28 @@ class UserProfileService {
     if (_currentProfile != null) {
       await _currentProfile!.save(); // Salva quaisquer alterações pendentes
       _currentProfile = null;
+      notifyListeners();
     }
   }
 
   Future<void> updateQuizScore(String quizId, int score) async {
     if (_currentProfile != null) {
       _currentProfile!.addQuizScore(quizId, score);
+      notifyListeners();
     }
   }
 
   Future<void> updateHighestLevel(int level) async {
     if (_currentProfile != null) {
       _currentProfile!.updateHighestLevel(level);
+      notifyListeners();
     }
   }
 
   Future<void> completeDailyQuiz() async {
     if (_currentProfile != null) {
       _currentProfile!.completeDailyQuiz();
+      notifyListeners();
     }
   }
 
@@ -73,6 +79,6 @@ class UserProfileService {
   }
 
   int getTotalPoints() {
-    return _currentProfile?.totalPoints ?? 0;
+    return _currentProfile?.getTotalPoints() ?? 0;
   }
 } 

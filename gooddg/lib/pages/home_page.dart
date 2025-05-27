@@ -270,7 +270,14 @@ class HomePage extends StatelessWidget {
       child: ElevatedButton.icon(
         onPressed: onPressed,
         icon: Icon(icon, color: Colors.white),
-        label: Text(text),
+        label: Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.white.withOpacity(0.2),
           padding: const EdgeInsets.symmetric(
@@ -306,7 +313,14 @@ class HomePage extends StatelessWidget {
               borderRadius: BorderRadius.circular(15),
             ),
           ),
-          child: Text(text),
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ),
       ),
     );

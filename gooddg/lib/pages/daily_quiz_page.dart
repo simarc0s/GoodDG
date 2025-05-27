@@ -13,7 +13,7 @@ class DailyQuizPage extends StatefulWidget {
 
 class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProviderStateMixin {
   final QuizService _quizService = QuizService();
-  late Quiz? dailyQuiz;
+  Quiz? dailyQuiz;
   int currentQuestionIndex = 0;
   int correctAnswers = 0;
   bool quizCompleted = false;
@@ -23,12 +23,11 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
   late AnimationController _slideController;
   late Animation<Offset> _slideAnimation;
   bool showExplanation = false;
+  bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    dailyQuiz = _quizService.getDailyQuiz();
-    _quizService.resetDailyQuizIfNeeded();
     _slideController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
@@ -40,6 +39,22 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
       parent: _slideController,
       curve: Curves.easeOut,
     ));
+    _initializeQuiz();
+  }
+
+  Future<void> _initializeQuiz() async {
+    try {
+      await _quizService.resetDailyQuizIfNeeded();
+      setState(() {
+        dailyQuiz = _quizService.getDailyQuiz();
+        isLoading = false;
+      });
+    } catch (e) {
+      print('Error initializing quiz: $e');
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 
   @override
@@ -135,7 +150,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  isCorrect ? 'Correto!' : 'Incorreto!',
+                  isCorrect ? 'Correct!' : 'Incorrect!',
                   style: TextStyle(
                     color: isCorrect ? Colors.green : Colors.red,
                     fontSize: 18,
@@ -160,15 +175,28 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
 
   @override
   Widget build(BuildContext context) {
-    if (dailyQuiz == null) {
+    if (isLoading) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Quiz Diário'),
+          title: const Text('Daily Quiz'),
           backgroundColor: Colors.indigo,
           foregroundColor: Colors.white,
         ),
         body: const Center(
-          child: Text('Erro ao carregar o quiz diário'),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (dailyQuiz == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Daily Quiz'),
+          backgroundColor: Colors.indigo,
+          foregroundColor: Colors.white,
+        ),
+        body: const Center(
+          child: Text('Error loading daily quiz'),
         ),
       );
     }
@@ -177,7 +205,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
     if (!userProfileService.canTakeDailyQuiz()) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Quiz Diário'),
+          title: const Text('Daily Quiz'),
           backgroundColor: Colors.indigo,
           foregroundColor: Colors.white,
         ),
@@ -207,13 +235,13 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
                     const Icon(Icons.timer_off, size: 64, color: Colors.grey),
                     const SizedBox(height: 16),
                     const Text(
-                      'Quiz diário já completado!',
+                      'Daily quiz already completed!',
                       style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Volte amanhã para um novo desafio.',
+                      'Come back tomorrow for a new challenge.',
                       style: TextStyle(fontSize: 16, color: Colors.grey),
                       textAlign: TextAlign.center,
                     ),
@@ -230,7 +258,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
                           const Icon(Icons.star, color: Colors.amber),
                           const SizedBox(width: 8),
                           Text(
-                            'Pontuação de hoje: ${currentScore ?? 0}%',
+                            'Today\'s score: ${currentScore ?? 0}%',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w500,
@@ -252,7 +280,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
     if (quizCompleted) {
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Quiz Diário'),
+          title: const Text('Daily Quiz'),
           backgroundColor: Colors.indigo,
           foregroundColor: Colors.white,
         ),
@@ -286,7 +314,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Parabéns!',
+                      'Congratulations!',
                       style: TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.bold,
@@ -295,7 +323,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Você completou o quiz diário\nPontuação: ${currentScore ?? 0}%',
+                      'You completed the daily quiz\nScore: ${currentScore ?? 0}%',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 18,
@@ -306,7 +334,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
                     ElevatedButton.icon(
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.home),
-                      label: const Text('Voltar ao Menu'),
+                      label: const Text('Back to Menu'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.indigo,
                         foregroundColor: Colors.white,
@@ -332,7 +360,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Quiz Diário'),
+        title: const Text('Daily Quiz'),
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -349,7 +377,7 @@ class _DailyQuizPageState extends State<DailyQuizPage> with SingleTickerProvider
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                'Questão ${currentQuestionIndex + 1}/${dailyQuiz!.questions.length}',
+                'Question ${currentQuestionIndex + 1}/${dailyQuiz!.questions.length}',
                 style: const TextStyle(fontSize: 16),
               ),
             ),

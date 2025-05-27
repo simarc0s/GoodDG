@@ -11,7 +11,6 @@ class CulturalModulePage extends StatelessWidget {
         'description':
             'O inglês começou como uma mistura de dialetos germânicos trazidos pelos Anglo-Saxões para a Grã-Bretanha no século V. Hoje, é a língua mais falada do mundo!',
         'icon': Icons.history,
-        'imageUrl': 'assets/images/english_origin.jpg',
       },
       {
         'title': 'Palavras Emprestadas',

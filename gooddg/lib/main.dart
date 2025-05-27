@@ -14,10 +14,10 @@ import 'package:provider/provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inicializa Hive
+  // Initialize Hive
   await Hive.initFlutter();
 
-  // Regista os adapters
+  // Register adapters
   if (!Hive.isAdapterRegistered(0)) {
     Hive.registerAdapter(QuestionAdapter());
   }
@@ -28,32 +28,32 @@ void main() async {
     Hive.registerAdapter(UserProfileAdapter());
   }
 
-  // Abre as caixas
+  // Open boxes
   await Hive.openBox<Quiz>('quizzes');
   await Hive.openBox('userData');
   await QuizService().seedInitialQuizzes();
   await UserDataService.loadOrInitUserData();
 
-  // Inicializa o serviço de perfil
+  // Initialize profile service
   final userProfileService = UserProfileService();
   await userProfileService.initialize();
 
-  // Inicializa o serviço de notificações
+  // Initialize notification service
   await NotificationService().initialize();
 
-  // Agenda notificações diárias
+  // Schedule daily notifications
   await NotificationService().scheduleDailyNotification(
     id: 1,
-    title: 'Hora do Quiz Diário! 🎯',
-    body: 'Venha testar seus conhecimentos e ganhar recompensas!',
+    title: 'Time for Daily Quiz! 🎯',
+    body: 'Come test your knowledge and earn rewards!',
     hour: 10,
     minute: 0,
   );
 
   await NotificationService().scheduleDailyNotification(
     id: 2,
-    title: 'Não perca suas recompensas! 🎁',
-    body: 'Complete o quiz diário e ganhe pontos extras!',
+    title: 'Don\'t miss your rewards! 🎁',
+    body: 'Complete the daily quiz and earn extra points!',
     hour: 18,
     minute: 0,
   );
@@ -62,7 +62,7 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthService()),
-        Provider.value(value: userProfileService),
+        ChangeNotifierProvider.value(value: userProfileService),
       ],
       child: const MyApp(),
     ),
