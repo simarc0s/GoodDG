@@ -1,5 +1,7 @@
 # 🌟 GoodDG
 
+> **In English:** gamified English-learning app in Flutter Web, with quizzes, daily challenges, offline storage and GitHub sign-in through a Node.js proxy. Built with Abel Dias at Universidade do Algarve. The rest of this README is in Portuguese.
+
 Uma aplicação educativa gamificada para aprendizagem de inglês, inspirada no Duolingo, focada em quizzes interativos e elementos culturais.
 
 
@@ -52,6 +54,11 @@ Uma aplicação educativa gamificada para aprendizagem de inglês, inspirada no 
 4. Instale o Node.js:
    - Aceda a https://nodejs.org/en
    - Descarregue e instale a versão LTS mais recente
+
+5. Instale as dependências do servidor proxy, na pasta que tem o `proxy_server.js`:
+   ```bash
+   npm install
+   ```
 
 ### Execução
 
